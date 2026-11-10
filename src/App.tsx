@@ -1,5 +1,5 @@
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 
 const T={bg0:"#0F1117",bg1:"#181C25",bg2:"#1E2332",bg3:"#252A3A",border:"#2C3348",borderLight:"#353D56",text:"#E8EAF0",textSub:"#7C85A0",textMuted:"#4A5268",accent:"#4F7EF7",accentDim:"#1E2D5A",accentHover:"#6B95FF",green:"#2ECC8F",greenDim:"#0D3526",amber:"#F5A623",amberDim:"#3A2800",red:"#E05C5C",redDim:"#3A1515",purple:"#9B7FF5",purpleDim:"#261E48"};
 const css=`*{box-sizing:border-box;margin:0;padding:0}body{background:${T.bg0};color:${T.text};font-family:-apple-system,BlinkMacSystemFont,'Inter',sans-serif}input,select{outline:none;font-family:inherit}input:focus,select:focus{border-color:${T.accent}!important;box-shadow:0 0 0 3px ${T.accentDim}}button{font-family:inherit;cursor:pointer}::-webkit-scrollbar{width:4px;height:4px}::-webkit-scrollbar-track{background:${T.bg1}}::-webkit-scrollbar-thumb{background:${T.border};border-radius:4px}.hov:hover{background:${T.bg3}!important}.pri:hover{background:${T.accentHover}!important}.sec:hover{border-color:${T.borderLight}!important;background:${T.bg3}!important}.del:hover{background:${T.redDim}!important;color:${T.red}!important}.tab-b:hover{color:${T.text}!important}`;
@@ -147,7 +147,9 @@ const defaultSignTypes=[
 
 const CATS=["Металл","Композит","Акрил","ПВХ","LED","Электрика","Клейкие ленты","Плёнка","Крепёж","Прочее"];
 const TYPE_COLORS=["accent","green","amber","purple"];
-const SPETSTEKHNIKA=[{key:"lift",label:"Автовышка",icon:"🚒"},{key:"crane",label:"Кран",icon:"🏗"},{key:"truck",label:"Самогруз",icon:"🚛"}];
+const SPETSTEKHNIKA=[{key:"lift",label:"Автовышка",icon:"🚒",rate:3500,minHours:4},{key:"crane",label:"Кран",icon:"🏗",rate:6000,minHours:4},{key:"truck",label:"Самогруз",icon:"🚛",rate:2500,minHours:4}];
+const billableHours=(hours,minHours)=>Math.max(Number(minHours)||0.5,Number(hours)||0);
+
 const TABS=[{id:0,label:"Заказы",icon:"📋"},{id:1,label:"Типы вывесок",icon:"◈"},{id:2,label:"Материалы",icon:"⊞"},{id:3,label:"Нормативы",icon:"⏱"},{id:4,label:"Станки",icon:"⚙"},{id:5,label:"История",icon:"◷"}];
 const CM={accent:{dot:T.accent,dim:T.accentDim,text:T.accent},green:{dot:T.green,dim:T.greenDim,text:T.green},amber:{dot:T.amber,dim:T.amberDim,text:T.amber},purple:{dot:T.purple,dim:T.purpleDim,text:T.purple}};
 const CC={"Металл":"accent","Акрил":"green","LED":"amber","Плёнка":"purple","Крепёж":"accent","Прочее":"purple","Производство":"accent","Монтаж":"green","Композит":"accent","ПВХ":"green","Электрика":"amber","Клейкие ленты":"green"};
@@ -443,7 +445,7 @@ function PosJA({pos,cost,updPos}){
 }
 
 // ── OrderEditor ──────────────────────────────────────────────────────────────
-function OrderEditor({order,signTypes,materials,norms,hourRate,fresaPL,plotterOpsList,jaCfg,onSave,onCancel}){
+function OrderEditor({specEquipment,order,signTypes,materials,norms,hourRate,fresaPL,plotterOpsList,jaCfg,onSave,onCancel}){
   const [name,setName]=useState(order?.name||"");
   const [client,setClient]=useState(order?.client||"");
   const [date,setDate]=useState(order?.date||new Date().toLocaleDateString("ru-RU"));
@@ -451,7 +453,7 @@ function OrderEditor({order,signTypes,materials,norms,hourRate,fresaPL,plotterOp
   const [positions,setPositions]=useState(order?.positions||[]);
   const [mountCost,setMountCost]=useState(order?.mount?.cost||"");
   const [deliveryH,setDeliveryH]=useState(order?.mount?.deliveryH||"");
-  const [specRates,setSpecRates]=useState(order?.mount?.specRates||{lift:3500,crane:6000,truck:2500});
+  const specRates=Object.fromEntries(specEquipment.map(st=>[st.key,st.rate]));
   const [specJobs,setSpecJobs]=useState(order?.mount?.specJobs||{lift:[],crane:[],truck:[]});
   const [showModal,setShowModal]=useState(false);
 
@@ -473,9 +475,9 @@ function OrderEditor({order,signTypes,materials,norms,hourRate,fresaPL,plotterOp
     updPos(pid,x=>({...x,ops:x.ops.map(o=>o.id===oid?{...o,normId,bind:nd?.bind||""}:o)}));
   };
 
-  const specTotal=key=>specJobs[key].reduce((s,j)=>s+(Number(j.hours)||0)*specRates[key],0);
+  const specTotal=key=>(specJobs[key]||[]).reduce((s,j)=>s+billableHours(j.hours,specEquipment.find(st=>st.key===key)?.minHours)*specRates[key],0);
   const deliveryTotal=(Number(deliveryH)||0)*1750;
-  const mountTotal=(Number(mountCost)||0)+deliveryTotal+SPETSTEKHNIKA.reduce((s,st)=>s+specTotal(st.key),0);
+  const mountTotal=(Number(mountCost)||0)+deliveryTotal+specEquipment.reduce((s,st)=>s+specTotal(st.key),0);
   const calcs=positions.map(pos=>calcPos(pos,materials,norms,hourRate,fresaPL,plotterOpsList,jaCfg));
   const allPosCost=calcs.reduce((s,c)=>s+c.total,0);
   const allLaborMin=positions.reduce((s,pos,i)=>s+calcs[i].laborMin*Number(pos.qty||1),0);
@@ -504,7 +506,7 @@ function OrderEditor({order,signTypes,materials,norms,hourRate,fresaPL,plotterOp
     dlCSV(rows.map(r=>r.join(";")).join("\n"),`materials_${(name||"order").replace(/\s+/g,"_")}.csv`);
   };
 
-  const doSave=()=>onSave({id:order?.id||uid(),name:name||"Заказ",client,date,markup:Number(markup),positions,mount:{cost:mountCost,deliveryH,specRates,specJobs},allPosCost:Math.round(allPosCost),laborMin:Math.round(allLaborMin),mountTotal:Math.round(mountTotal),grandTotal:Math.round(grandTotal),savedAt:new Date().toLocaleDateString("ru-RU")});
+  const doSave=()=>onSave({id:order?.id||uid(),name:name||"Заказ",client,date,markup:Number(markup),positions,mount:{cost:mountCost,deliveryH,specRates,specJobs:Object.fromEntries(specEquipment.map(st=>[st.key,(specJobs[st.key]||[]).map(j=>({...j,hours:billableHours(j.hours,st.minHours)}))]))},allPosCost:Math.round(allPosCost),laborMin:Math.round(allLaborMin),mountTotal:Math.round(mountTotal),grandTotal:Math.round(grandTotal),savedAt:new Date().toLocaleDateString("ru-RU")});
 
   return(
     <div style={{display:"flex",flexDirection:"column",gap:16}}>
@@ -660,23 +662,23 @@ function OrderEditor({order,signTypes,materials,norms,hourRate,fresaPL,plotterOp
           </div>
           <div>
             <div style={{fontSize:12,fontWeight:600,color:T.textSub,marginBottom:10}}>Спецтехника</div>
-            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:12,marginBottom:12,padding:"10px 14px",background:T.bg2,borderRadius:8,border:`1px solid ${T.border}`}}>
-              {SPETSTEKHNIKA.map(st=><Inp key={st.key} label={`${st.icon} ${st.label}, ₽/ч`} value={specRates[st.key]} onChange={v=>setSpecRates(p=>({...p,[st.key]:Number(v)}))} type="number" min="0"/>)}
-            </div>
-            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:14}}>
-              {[].map(st=>(
-                <div key={st.key}>
-                  <div style={{fontSize:12,fontWeight:600,color:T.textSub,marginBottom:8}}>{st.icon} {st.label}</div>
-                  {specJobs[st.key].map((j,i)=>(
-                    <div key={j.id} style={{display:"grid",gridTemplateColumns:"1fr 30px",gap:6,marginBottom:6,alignItems:"center"}}>
-                      <input type="number" min="0" step="0.5" value={j.hours} onChange={e=>setSpecJobs(p=>({...p,[st.key]:p[st.key].map(x=>x.id===j.id?{...x,hours:e.target.value}:x)}))} placeholder={`Выезд ${i+1}, ч`} style={{...IS,fontSize:12}}/>
+            <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:14}}>
+              {specEquipment.map(st=>(
+                <div key={st.key} style={{background:T.bg2,padding:12,borderRadius:8,border:`1px solid ${T.border}`}}>
+                  <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,marginBottom:8}}>
+                    <span style={{fontSize:13,fontWeight:600}}>{st.icon} {st.label}</span>
+                    <button aria-label={`Добавить ${st.label}`} title="Добавить выезд" className="sec" onClick={()=>setSpecJobs(p=>({...p,[st.key]:[...(p[st.key]||[]),{id:uid(),hours:st.minHours}]}))} style={{height:28,width:28,borderRadius:6,border:`1px solid ${T.border}`,background:T.bg1,color:T.accent,fontSize:20}}>+</button>
+                  </div>
+                  <div style={{fontSize:11,color:T.textSub,marginBottom:10}}>{fmt(st.rate)} ₽/ч · минимум {st.minHours} ч</div>
+                  {(specJobs[st.key]||[]).map((j,i)=>(
+                    <div key={j.id} style={{display:"grid",gridTemplateColumns:"1fr 26px",gap:6,marginBottom:8,alignItems:"end"}}>
+                      <label style={{fontSize:11,color:T.textSub}}>Выезд {i+1}, часов
+                        <input aria-label={`${st.label}, выезд ${i+1}, часов`} type="number" min={st.minHours} step="0.5" value={billableHours(j.hours,st.minHours)} onChange={e=>setSpecJobs(p=>({...p,[st.key]:p[st.key].map(x=>x.id===j.id?{...x,hours:billableHours(e.target.value,st.minHours)}:x)}))} style={{...IS,fontSize:12,marginTop:4}}/>
+                      </label>
                       <XBtn onClick={()=>setSpecJobs(p=>({...p,[st.key]:p[st.key].filter(x=>x.id!==j.id)}))}/>
                     </div>
                   ))}
-                  <div style={{display:"flex",alignItems:"center",gap:8}}>
-                    <Btn variant="sec" onClick={()=>setSpecJobs(p=>({...p,[st.key]:[...p[st.key],{id:uid(),hours:""}]}))} style={{height:26,padding:"0 10px",fontSize:11}}>+ Выезд</Btn>
-                    {specTotal(st.key)>0&&<span style={{fontSize:12,color:T.accent,fontWeight:600}}>{fmt(specTotal(st.key))} ₽</span>}
-                  </div>
+                  {specTotal(st.key)>0&&<div style={{fontSize:13,color:T.accent,fontWeight:600}}>{fmt(specTotal(st.key))} ₽</div>}
                 </div>
               ))}
             </div>
@@ -1027,6 +1029,13 @@ const EMPTY_NORM={category:"Производство",operation:"",unit:"шт",m
 
 export default function App(){
   const [tab,setTab]=useState(0);
+  const [specEquipment,setSpecEquipment]=useState(()=>{
+    try {const saved=JSON.parse(localStorage.getItem("signcalc.specEquipment"));
+      return SPETSTEKHNIKA.map(st=>{const row=saved?.find(x=>x.key===st.key);return row?{...st,label:row.label||st.label,rate:Math.max(0,Number(row.rate)||0),minHours:Math.max(0.5,Number(row.minHours)||4)}:st;});
+    } catch {return SPETSTEKHNIKA;}
+  });
+  useEffect(()=>{try{localStorage.setItem("signcalc.specEquipment",JSON.stringify(specEquipment));}catch{}},[specEquipment]);
+  const updateSpec=(key,field,value)=>setSpecEquipment(rows=>rows.map(st=>st.key===key?{...st,[field]:field==="label"?value:Math.max(field==="minHours"?0.5:0,Number(value)||0)}:st));
   const [materials,setMaterials]=useState(defaultMaterials);
   const [norms,setNorms]=useState(defaultNorms);
   const [signTypes,setSignTypes]=useState(defaultSignTypes);
@@ -1150,7 +1159,7 @@ export default function App(){
             </div>
           )}
           {tab===0&&editingOrder&&(
-            <OrderEditor order={editingOrder?.id?editingOrder:null} signTypes={signTypes} materials={materials} norms={norms} hourRate={hourRate} fresaPL={fresaPL} plotterOpsList={plotterOpsList} jaCfg={jaCfg}
+            <OrderEditor specEquipment={specEquipment} order={editingOrder?.id?editingOrder:null} signTypes={signTypes} materials={materials} norms={norms} hourRate={hourRate} fresaPL={fresaPL} plotterOpsList={plotterOpsList} jaCfg={jaCfg}
               onSave={o=>{setSavedOrders(p=>{const i=p.findIndex(x=>x.id===o.id);return i>=0?p.map(x=>x.id===o.id?o:x):[o,...p];});setEditingOrder(null);}}
               onCancel={()=>setEditingOrder(null)}/>
           )}
@@ -1334,6 +1343,19 @@ export default function App(){
           {/* СТАНКИ */}
           {tab===4&&(
             <div style={{display:"flex",flexDirection:"column",gap:16}}>
+              <Card>
+                <CH title="Спецтехника — Тарифы и минимальный заказ"/>
+                <div style={{padding:"14px 18px"}}>
+                  <div style={{fontSize:12,color:T.textSub,marginBottom:14}}>Минимальные часы автоматически подставляются при добавлении выезда. Настройки сохраняются в этом браузере.</div>
+                  <div style={{display:"flex",flexDirection:"column",gap:14}}>
+                    {specEquipment.map(st=><div key={st.key} style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:12}}>
+                      <Inp label={`${st.icon} Название`} value={st.label} onChange={v=>updateSpec(st.key,"label",v)}/>
+                      <Inp label="Стоимость часа, ₽" type="number" min="0" step="100" value={st.rate} onChange={v=>updateSpec(st.key,"rate",v)}/>
+                      <Inp label="Минимальный заказ, ч" type="number" min="0.5" step="0.5" value={st.minHours} onChange={v=>updateSpec(st.key,"minHours",v)}/>
+                    </div>)}
+                  </div>
+                </div>
+              </Card>
               <Card>
                 <CH title="⬡ Плоттер — Операции и тарифы"/>
                 <div style={{padding:"14px 18px",display:"flex",flexDirection:"column",gap:14}}>

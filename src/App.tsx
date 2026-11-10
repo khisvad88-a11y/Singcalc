@@ -110,38 +110,38 @@ const defaultNorms=[
 ];
 
 const defaultSignTypes=[
-  {id:1,name:"Объёмные буквы (световые)",color:"accent",description:"Металлические объёмные буквы с LED подсветкой",
-    materials:[{matId:1,qty:1,note:"лицевая часть"},{matId:9,qty:1,note:"боковины"},{matId:3,qty:1,note:"задняя стенка"},{matId:5,qty:50,note:"подсветка"},{matId:10,qty:1,note:""}],
+  {id:1,name:"Объёмные буквы (световые)",color:"accent",description:"Прямое свечение: молочный акрил на лице, металлический борт, задник из ПВХ и LED-модули",
+    materials:[{matId:3,qty:1,note:"лицевая часть — молочный акрил",bind:"area"},{matId:9,qty:1,note:"боковины — расход листа вручную",bind:""},{matId:30,qty:1,note:"задняя стенка — ПВХ",bind:"area"},{matId:5,qty:50,note:"подсветка — количество модулей вручную",bind:""},{matId:10,qty:1,note:"блок питания — мощность подобрать по LED-нагрузке",bind:""}],
     norms:[{normId:4,qty:1},{normId:5,qty:1},{normId:11,qty:1}],
     plotterOps:[],fresas:[],useJA:false,jaDefaults:{board_height:60}},
   {id:2,name:"Объёмные буквы (без подсветки)",color:"purple",description:"Металлические буквы без подсветки",
-    materials:[{matId:1,qty:1,note:"лицевая часть"},{matId:9,qty:1,note:"боковины"},{matId:8,qty:4,note:"крепёж"}],
+    materials:[{matId:1,qty:1,note:"лицевая часть",bind:"area"},{matId:9,qty:1,note:"боковины"},{matId:8,qty:4,note:"крепёж"}],
     norms:[{normId:3,qty:1},{normId:4,qty:1},{normId:6,qty:1}],
     plotterOps:[],fresas:[],useJA:false,jaDefaults:{board_height:60}},
-  {id:3,name:"Лайтбокс",color:"amber",description:"Световой короб с LED-подсветкой",
-    materials:[{matId:2,qty:1,note:"каркас"},{matId:4,qty:1,note:"лицевая часть"},{matId:6,qty:2,note:"подсветка"},{matId:10,qty:1,note:""}],
+  {id:3,name:"Лайтбокс",color:"amber",description:"Световой короб: молочное акриловое лицо, алюминиевый корпус, задник из ПВХ, LED-модули",
+    materials:[{matId:2,qty:1,note:"корпус — расход листа вручную",bind:""},{matId:3,qty:1,note:"лицевая часть — молочный акрил",bind:"area"},{matId:30,qty:1,note:"задняя стенка — ПВХ",bind:"area"},{matId:5,qty:50,note:"подсветка — количество модулей вручную",bind:""},{matId:10,qty:1,note:"блок питания — мощность подобрать по LED-нагрузке",bind:""}],
     norms:[{normId:8,qty:1},{normId:5,qty:1}],
     plotterOps:[{opId:"pl1",qty:1}],fresas:[],useJA:false,jaDefaults:{board_height:60}},
   {id:4,name:"Баннер",color:"green",description:"Баннер на ткани с люверсами",
-    materials:[{matId:11,qty:1,note:"лицевая часть"}],
+    materials:[{matId:11,qty:1,note:"лицевая часть",bind:"area"}],
     norms:[{normId:9,qty:1}],
     plotterOps:[{opId:"pl1",qty:1}],fresas:[],useJA:false,jaDefaults:{board_height:60}},
   {id:5,name:"Фасадная (композит)",color:"green",description:"Алюминиевый композит с аппликацией",
-    materials:[{matId:20,qty:1,note:"лицевая часть"},{matId:7,qty:1,note:"плёнка"},{matId:8,qty:6,note:"крепёж"}],
+    materials:[{matId:20,qty:1,note:"лицевая часть",bind:"area"},{matId:7,qty:1,note:"плёнка",bind:"area"},{matId:8,qty:6,note:"крепёж"}],
     norms:[{normId:7,qty:1}],
     plotterOps:[{opId:"pl2",qty:1}],fresas:[],useJA:false,jaDefaults:{board_height:60}},
-  {id:6,name:"Буквы ЖА (жидкий акрил)",color:"amber",description:"Объёмные буквы с заливкой жидким акрилом. Акрил, борт, станок, задник и работа оператора считаются модулем ЖА",
-    materials:[],norms:[],plotterOps:[],fresas:[],useJA:true,jaDefaults:{board_height:60}},
-  {id:7,name:"Неоновая вывеска",color:"accent",description:"LED-неон на акриловом основании. Неон привязан к периметру неона, фрезеровка акрила 5 мм считается по формуле: 2 × периметр неона + периметр",
+  {id:6,name:"Буквы ЖА (жидкий акрил)",color:"amber",description:"Акрил, борт и задник считаются модулем ЖА; LED-модули и блок питания добавлены отдельно",
+    materials:[{matId:5,qty:50,note:"подсветка — количество модулей вручную",bind:""},{matId:10,qty:1,note:"блок питания — мощность подобрать по LED-нагрузке",bind:""}],norms:[],plotterOps:[],fresas:[],useJA:true,jaDefaults:{board_height:60}},
+  {id:7,name:"Неоновая вывеска",color:"accent",description:"LED-неон на прозрачном акриле 3 мм. Фрезеровка по тарифу акрила 3–4 мм: 2 × периметр неона + периметр. Толщину основы подобрать по габаритам",
     materials:[
-      {matId:3,qty:1,note:"основа",bind:"area"},
+      {matId:4,qty:1,note:"основа — прозрачный акрил 3 мм",bind:"area"},
       {matId:43,qty:1,note:"LED-неон",bind:"neonPerimeter"},
       {matId:10,qty:1,note:"блок питания"},
       {matId:8,qty:4,note:"крепёж"},
     ],
     norms:[{normId:20,qty:1},{normId:21,qty:1},{normId:10,qty:1}],
     plotterOps:[],
-    fresas:[{priceId:"f12",meters:"",formula:{neonPerimeter:2,perimeter:1}}],
+    fresas:[{priceId:"f11",meters:"",formula:{neonPerimeter:2,perimeter:1}}],
     useJA:false,jaDefaults:{board_height:60}},
 ];
 
@@ -284,7 +284,7 @@ const buildPos=(st,norms)=>({
   signTypeName:st?.name||"Новая позиция",
   signTypeColor:st?.color||"accent",
   qty:1,area:"",perimeter:"",diodes:"",letters:"",neonPerimeter:"",elements:"",
-  mats:(st?.materials||[]).map(r=>({id:uid(),matId:r.matId,qty:r.qty,note:r.note||"",bind:r.bind||(isAreaKey(r.note)?"area":"")})),
+  mats:(st?.materials||[]).map(r=>({id:uid(),matId:r.matId,qty:r.qty,note:r.note||"",bind:r.bind??(isAreaKey(r.note)?"area":"")})),
   ops:(st?.norms||[]).map(r=>{
     const nd=(norms||[]).find(n=>n.id===Number(r.normId));
     return {id:uid(),normId:r.normId,qty:r.qty,bind:r.bind??(nd?.bind||"")};
@@ -1105,7 +1105,7 @@ export default function App(){
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",height:54}}>
             <div style={{display:"flex",alignItems:"center",gap:10}}>
               <div style={{width:28,height:28,borderRadius:8,background:T.accent,display:"flex",alignItems:"center",justifyContent:"center",fontSize:15}}>◈</div>
-              <span style={{fontSize:15,fontWeight:700,letterSpacing:-.3}}>SignCalc</span>
+              <span style={{fontSize:15,fontWeight:700,letterSpacing:-.3}}>SignCalc <small style={{fontSize:10,color:T.textSub}}>v1.2</small></span>
             </div>
             <div style={{display:"flex"}}>
               {TABS.map(t=>(
@@ -1167,6 +1167,7 @@ export default function App(){
           {/* ТИПЫ ВЫВЕСОК */}
           {tab===1&&(
             <div style={{display:"flex",flexDirection:"column",gap:16}}>
+              {!editStId&&<div style={{padding:12,background:T.bg1,border:`1px solid ${T.border}`,borderRadius:8,fontSize:12,color:T.textSub}}>Состав шаблонов проверен · v1.2. Расход борта, крепёж, мощность питания и толщина основы уточняются по конструкции. Баннерная печать и люверсы добавляются отдельно по смете.</div>}
               {!editStId?(
                 <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(250px,1fr))",gap:12}}>
                   {signTypes.map(st=>{const c=CM[st.color]||CM.accent;return(
@@ -1180,6 +1181,10 @@ export default function App(){
                         {(st.plotterOps||[]).length>0&&<Tag col="accent">⬡ плоттер</Tag>}
                         {(st.fresas||[]).length>0&&<Tag col="amber">⚙ фреза</Tag>}
                         {st.useJA&&<Tag col="amber">◉ жидкий акрил</Tag>}
+                      </div>
+                      <div style={{fontSize:11,color:T.textSub,marginBottom:12,lineHeight:1.6}}>
+                        {st.materials.map((r,i)=><div key={i}>• {materials.find(m=>m.id===Number(r.matId))?.name||"Материал удалён"}{r.note?` — ${r.note}`:""}</div>)}
+                        {st.useJA&&<div>• Акрил, борт и задник — в модуле ЖА</div>}
                       </div>
                       <div style={{display:"flex",gap:6,borderTop:`1px solid ${T.border}`,paddingTop:10}}>
                         <Btn onClick={()=>setEditStId(st.id)} style={{height:28,fontSize:11,flex:1,padding:"0 10px"}}>Редактировать</Btn>

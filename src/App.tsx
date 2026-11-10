@@ -514,7 +514,8 @@ function OrderEditor({specEquipment,order,signTypes,materials,norms,hourRate,fre
 
   const specTotal=key=>(specJobs[key]||[]).reduce((s,j)=>s+billableHours(j.hours,specEquipment.find(st=>st.key===key)?.minHours)*specRates[key],0);
   const deliveryTotal=(Number(deliveryH)||0)*1750;
-  const mountTotal=(Number(mountCost)||0)+deliveryTotal+specEquipment.reduce((s,st)=>s+specTotal(st.key),0);
+  const positionMountTotal=positions.reduce((sum,pos)=>sum+(Number(pos.mountCost)||0),0);
+  const mountTotal=(Number(mountCost)||0)+positionMountTotal+deliveryTotal+specEquipment.reduce((s,st)=>s+specTotal(st.key),0);
   const calcs=positions.map(pos=>calcPos(pos,materials,norms,hourRate,fresaPL,plotterOpsList,jaCfg));
   const allPosCost=calcs.reduce((s,c)=>s+c.total,0);
   const allLaborMin=positions.reduce((s,pos,i)=>s+calcs[i].laborMin*Number(pos.qty||1),0);
@@ -713,7 +714,13 @@ function OrderEditor({specEquipment,order,signTypes,materials,norms,hourRate,fre
         <CH title="🔧 Монтаж и доставка"/>
         <div style={{padding:"16px 18px",display:"flex",flexDirection:"column",gap:16}}>
           <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14}}>
-            <Inp label="Стоимость монтажных работ" value={mountCost} onChange={setMountCost} type="number" min="0" suffix="₽" placeholder="0"/>
+            <div style={{display:"flex",flexDirection:"column",gap:8}}>
+              <div style={{fontSize:11,color:T.textMuted,textTransform:"uppercase",fontWeight:600,letterSpacing:.8}}>Монтаж по позициям</div>
+              {positions.length===0&&<div style={{fontSize:12,color:T.textMuted}}>Добавьте позицию заказа</div>}
+              {positions.map((pos,i)=><div key={pos.id} style={{display:"flex",alignItems:"center",gap:8}}><span style={{fontSize:12,flex:1}}>{i+1}. {pos.name||pos.signTypeName} <span style={{color:T.textMuted}}>· {pos.qty} шт</span></span><input aria-label={`Стоимость монтажа: ${pos.name||pos.signTypeName}`} type="number" min="0" step="0.01" value={pos.mountCost??""} onChange={e=>setField(pos.id,"mountCost",e.target.value)} placeholder="0" style={{...IS,width:110,height:32,fontSize:12}}/><span style={{fontSize:12,color:T.textSub}}>₽</span></div>)}
+              {Number(mountCost)>0&&<Inp label="Ранее указанная общая стоимость монтажа" value={mountCost} onChange={setMountCost} type="number" min="0" suffix="₽"/>}
+              <div style={{fontSize:11,color:T.textSub}}>Сумма указывается за всю позицию с учётом её количества.</div>
+            </div>
             <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
               <Inp label="Доставка, часов" value={deliveryH} onChange={setDeliveryH} type="number" min="0" step="0.5" suffix="ч"/>
               <div style={{background:T.bg2,borderRadius:8,border:`1px solid ${T.border}`,padding:"8px 12px",display:"flex",flexDirection:"column",justifyContent:"center"}}>
@@ -1190,7 +1197,7 @@ export default function App(){
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",height:54}}>
             <div style={{display:"flex",alignItems:"center",gap:10}}>
               <div style={{width:28,height:28,borderRadius:8,background:T.accent,display:"flex",alignItems:"center",justifyContent:"center",fontSize:15}}>◈</div>
-              <span style={{fontSize:15,fontWeight:700,letterSpacing:-.3}}>SignCalc <small style={{fontSize:10,color:T.textSub}}>v1.14</small></span>
+              <span style={{fontSize:15,fontWeight:700,letterSpacing:-.3}}>SignCalc <small style={{fontSize:10,color:T.textSub}}>v1.15</small></span>
             </div>
             <div style={{display:"flex"}}>
               {TABS.map(t=>(
@@ -1258,7 +1265,8 @@ export default function App(){
                 <tbody>{(order.positions||[]).map((pos,i)=>{const saved=order.positionPrices?.[i];const calculated=saved||calcPos(pos,materials,norms,hourRate,fresaPL,plotterOpsList,jaCfg);return <tr key={pos.id} style={{borderTop:`1px solid ${T.border}`}}><td style={tdS}>{pos.name||pos.signTypeName}</td><td style={tdS}>{pos.qty} шт</td><td style={tdS}>{fmt(calculated.unitCost*factor)} ₽</td><td style={{...tdS,fontWeight:600}}>{fmt(calculated.total*factor)} ₽</td></tr>;})}</tbody>
               </table><div style={{fontSize:11,color:T.textSub,marginTop:10}}>Цены включают наценку {order.markup}%.</div></div></Card>
               <Card><CH title="Монтаж и спецтехника"/><div style={{padding:"12px 18px",display:"flex",flexDirection:"column",gap:8,fontSize:13}}>
-                <div style={{display:"flex",justifyContent:"space-between"}}><span>Монтажные работы</span><b>{fmt((Number(order.mount?.cost)||0)*factor)} ₽</b></div>
+                {(order.positions||[]).map((pos,i)=><div key={pos.id} style={{display:"flex",justifyContent:"space-between",gap:10}}><span>Монтаж: {pos.name||pos.signTypeName} · {pos.qty} шт</span><b>{fmt((Number(pos.mountCost)||0)*factor)} ₽</b></div>)}
+                {Number(order.mount?.cost)>0&&<div style={{display:"flex",justifyContent:"space-between"}}><span>Ранее указанная общая стоимость монтажа</span><b>{fmt(Number(order.mount.cost)*factor)} ₽</b></div>}
                 <div style={{display:"flex",justifyContent:"space-between"}}><span>Доставка</span><b>{fmt((Number(order.mount?.deliveryH)||0)*1750*factor)} ₽</b></div>
                 {specRows.length===0?<div style={{color:T.textMuted}}>Спецтехника не добавлена</div>:specRows.map(row=><div key={row.key} style={{display:"flex",justifyContent:"space-between",gap:10}}><span>{order.equipmentLabels?.[row.key]||specEquipment.find(st=>st.key===row.key)?.label||row.key} · {row.hours} ч</span><b>{fmt(row.hours*row.rate*factor)} ₽</b></div>)}
                 <div style={{display:"flex",justifyContent:"space-between",borderTop:`1px solid ${T.border}`,paddingTop:10}}><span>Итого монтаж, доставка и спецтехника</span><b>{fmt(order.mountTotal*factor)} ₽</b></div>

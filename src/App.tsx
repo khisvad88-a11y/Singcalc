@@ -182,7 +182,7 @@ const positionInstallationCost=pos=>(Number(pos.mountCost)||0)*Math.max(0,Number
 const profitabilityFactor=percent=>1/(1-Math.min(99.99,Math.max(0,Number(percent)||0))/100);
 const billableHours=(hours,minHours)=>Math.max(Number(minHours)||0.5,Number(hours)||0);
 
-const TABS=[{id:0,label:"Заказы",icon:"📋"},{id:1,label:"Типы вывесок",icon:"◈"},{id:2,label:"Материалы",icon:"⊞"},{id:3,label:"Нормативы",icon:"⏱"},{id:4,label:"Станки",icon:"⚙"},{id:5,label:"История",icon:"◷"}];
+const TABS=[{id:0,label:"Заказы",icon:"📋"},{id:1,label:"Типы вывесок",icon:"◈"},{id:2,label:"Материалы",icon:"⊞"},{id:3,label:"Нормативы",icon:"⏱"},{id:4,label:"Станки",icon:"⚙"},{id:5,label:"История",icon:"◷"},{id:6,label:"Работники",icon:"♙"}];
 const CM={accent:{dot:T.accent,dim:T.accentDim,text:T.accent},green:{dot:T.green,dim:T.greenDim,text:T.green},amber:{dot:T.amber,dim:T.amberDim,text:T.amber},purple:{dot:T.purple,dim:T.purpleDim,text:T.purple}};
 const CC={"Листовой":"green","Профильная труба":"purple","LED":"amber","Плёнка":"purple","Крепёж":"accent","Прочее":"purple","Производство":"accent","Монтаж":"green","Электрика":"amber","Клейкие ленты":"green"};
 
@@ -479,8 +479,32 @@ function PosJA({pos,cost,updPos}){
   );
 }
 
+const todayLocal=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;};
+const employeeEarnings=entry=>entry.override!==""&&entry.override!=null?Number(entry.override)||0:(Number(entry.qty)||0)*(Number(entry.minutes)||0)*(Number(entry.rate)||0)/60;
+function PositionWork({pos,employees,norms,hourRate,updPos}){
+  const entries=pos.employeeWork||[];
+  const add=kind=>{if(!employees.length)return;const op=kind==="production"?pos.ops?.[0]:null;const norm=norms.find(n=>Number(n.id)===Number(op?.normId));updPos(pos.id,p=>({...p,employeeWork:[...(p.employeeWork||[]),{id:uid(),employeeId:employees[0].id,kind,date:todayLocal(),normId:norm?.id??"",operation:norm?.operation||"",unit:norm?.unit||"шт",qty:op?effQty(pos,op):0,minutes:norm?.minutes||0,rate:hourRate,override:""}]}));};
+  const patch=(id,fields)=>updPos(pos.id,p=>({...p,employeeWork:(p.employeeWork||[]).map(e=>e.id===id?{...e,...fields}:e)}));
+  return <div style={{padding:12,background:T.bg2,border:`1px solid ${T.border}`,borderRadius:8}}>
+    <div style={{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap",alignItems:"center"}}><b style={{fontSize:12}}>Работники и выполненные работы</b><div style={{display:"flex",gap:6}}><Btn variant="sec" style={{height:28,fontSize:11,padding:"0 8px"}} onClick={()=>add("production")}>+ Изготовление</Btn><Btn variant="sec" style={{height:28,fontSize:11,padding:"0 8px"}} onClick={()=>add("installation")}>+ Монтаж</Btn></div></div>
+    {!employees.length&&<div style={{fontSize:12,color:T.amber,marginTop:8}}>Сначала добавьте работника во вкладке «Работники».</div>}
+    {entries.map(entry=><div key={entry.id} style={{marginTop:10,padding:10,background:T.bg1,borderRadius:7}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8}}><b style={{fontSize:12}}>{entry.kind==="production"?"Изготовление":"Монтаж"} · {fmt(employeeEarnings(entry))} ₽</b><XBtn onClick={()=>updPos(pos.id,p=>({...p,employeeWork:(p.employeeWork||[]).filter(e=>e.id!==entry.id)}))}/></div>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(145px,1fr))",gap:8}}>
+        <Sel label="Работник" value={entry.employeeId} onChange={v=>patch(entry.id,{employeeId:v})} options={employees.map(e=>({value:e.id,label:e.name}))}/>
+        <Inp label="Дата работы" type="date" value={entry.date} onChange={v=>patch(entry.id,{date:v})}/>
+        {entry.kind==="production"&&<Sel label="Норматив" value={entry.normId} onChange={v=>{const n=norms.find(x=>String(x.id)===v);const op=pos.ops?.find(x=>String(x.normId)===v);patch(entry.id,{normId:v,operation:n?.operation||"",unit:n?.unit||"шт",minutes:n?.minutes||0,qty:op?effQty(pos,op):0});}} options={[{value:"",label:"Выберите норматив"},...norms.map(n=>({value:n.id,label:n.operation}))]}/>}
+        {entry.kind==="production"&&<Inp label={`Выполнено, ${entry.unit}`} type="number" min="0" step="0.01" value={entry.qty} onChange={v=>patch(entry.id,{qty:v})}/>}
+        {entry.kind==="production"&&<Inp label="Норматив, мин/ед." type="number" min="0" step="0.01" value={entry.minutes} onChange={v=>patch(entry.id,{minutes:v})}/>}
+        {entry.kind==="production"&&<Inp label="Ставка, ₽/ч" type="number" min="0" step="0.01" value={entry.rate} onChange={v=>patch(entry.id,{rate:v})}/>}
+        <Inp label="Начисление вручную, ₽" type="number" min="0" step="0.01" placeholder={entry.kind==="installation"?"Укажите сумму":"По нормативу"} value={entry.override} onChange={v=>patch(entry.id,{override:v})}/>
+      </div><div style={{fontSize:11,color:T.textSub,marginTop:8}}>{entry.kind==="production"?"Расчёт: выполненный объём × минуты / 60 × ставка. Пустое поле ручного начисления включает расчёт по нормативу.":"Для монтажа укажите сумму начисления вручную."} Добавляйте отдельные записи для разных работников и дат.</div>
+    </div>)}
+  </div>;
+}
+
 // ── OrderEditor ──────────────────────────────────────────────────────────────
-function OrderEditor({specEquipment,order,signTypes,materials,norms,hourRate,fresaPL,plotterOpsList,jaCfg,onSave,onCancel}){
+function OrderEditor({employees,specEquipment,order,signTypes,materials,norms,hourRate,fresaPL,plotterOpsList,jaCfg,onSave,onCancel}){
   const binds=useContext(BindContext);
   const [name,setName]=useState(order?.name||"");
   const [client,setClient]=useState(order?.client||"");
@@ -690,6 +714,8 @@ function OrderEditor({specEquipment,order,signTypes,materials,norms,hourRate,fre
                     </div>
 
                     <PosJA pos={pos} cost={cost} updPos={fn=>updPos(pos.id,fn)}/>
+
+                    <PositionWork pos={pos} employees={employees} norms={norms} hourRate={hourRate} updPos={updPos}/>
 
                     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(120px,1fr))",gap:8,paddingTop:10,borderTop:`1px solid ${T.border}`}}>
                       <MC label="Материалы" value={`${fmt(cost.matUnit)} ₽`}/>
@@ -1134,6 +1160,12 @@ export default function App(){
   const moveType=(id,delta)=>setSignTypes(rows=>{const index=rows.findIndex(st=>st.id===id);return index<0||index+delta<0||index+delta>=rows.length?rows:reorderSignTypes(rows,id,rows[index+delta].id);});
   const [hourRate,setHourRate]=useState(850);
   const [savedOrders,setSavedOrders]=useState([]);
+  const [employees,setEmployees]=useState([]);
+  const [employeeName,setEmployeeName]=useState("");
+  const [employeeRole,setEmployeeRole]=useState("");
+  const [reportFrom,setReportFrom]=useState(()=>todayLocal().slice(0,8)+"01");
+  const [reportTo,setReportTo]=useState(todayLocal);
+  const reportEntries=savedOrders.flatMap(o=>(o.positions||[]).flatMap(p=>(p.employeeWork||[]).map(e=>({...e,orderName:o.name,positionName:p.name||p.signTypeName})))).filter(e=>e.date>=reportFrom&&e.date<=reportTo);
   const [editingOrder,setEditingOrder]=useState(null);
   const [viewingOrder,setViewingOrder]=useState(null);
   const [matForm,setMatForm]=useState({category:CATS[0],name:"",unit:"м²",price:"",supplier:""});
@@ -1199,7 +1231,7 @@ export default function App(){
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",height:54}}>
             <div style={{display:"flex",alignItems:"center",gap:10}}>
               <div style={{width:28,height:28,borderRadius:8,background:T.accent,display:"flex",alignItems:"center",justifyContent:"center",fontSize:15}}>◈</div>
-              <span style={{fontSize:15,fontWeight:700,letterSpacing:-.3}}>SignCalc <small style={{fontSize:10,color:T.textSub}}>v1.17</small></span>
+              <span style={{fontSize:15,fontWeight:700,letterSpacing:-.3}}>SignCalc <small style={{fontSize:10,color:T.textSub}}>v1.18</small></span>
             </div>
             <div style={{display:"flex"}}>
               {TABS.map(t=>(
@@ -1277,7 +1309,7 @@ export default function App(){
             </div>;
           })()}
           {tab===0&&editingOrder&&(
-            <OrderEditor specEquipment={specEquipment} order={editingOrder?.id?editingOrder:null} signTypes={signTypes} materials={materials} norms={norms} hourRate={hourRate} fresaPL={fresaPL} plotterOpsList={plotterOpsList} jaCfg={jaCfg}
+            <OrderEditor employees={employees} specEquipment={specEquipment} order={editingOrder?.id?editingOrder:null} signTypes={signTypes} materials={materials} norms={norms} hourRate={hourRate} fresaPL={fresaPL} plotterOpsList={plotterOpsList} jaCfg={jaCfg}
               onSave={o=>{setSavedOrders(p=>{const i=p.findIndex(x=>x.id===o.id);return i>=0?p.map(x=>x.id===o.id?o:x):[o,...p];});setEditingOrder(null);}}
               onCancel={()=>setEditingOrder(null)}/>
           )}
@@ -1605,6 +1637,18 @@ export default function App(){
               <LiquidAcrylicModule cfg={jaCfg} setCfg={setJaCfg}/>
             </div>
           )}
+
+          {tab===6&&<div style={{display:"flex",flexDirection:"column",gap:16}}>
+            <div style={{padding:12,border:`1px solid ${T.amber}`,borderRadius:8,color:T.amber,fontSize:12}}>Проверочная версия: работники, заказы и начисления хранятся только до перезагрузки страницы.</div>
+            <Card><CH title="Работники"/><div style={{padding:16,display:"flex",gap:10,alignItems:"end",flexWrap:"wrap"}}><div style={{flex:"1 1 220px"}}><Inp label="ФИО" value={employeeName} onChange={setEmployeeName}/></div><div style={{flex:"1 1 180px"}}><Inp label="Должность" value={employeeRole} onChange={setEmployeeRole}/></div><Btn onClick={()=>{if(employeeName.trim()){setEmployees(p=>[...p,{id:uid(),name:employeeName.trim(),role:employeeRole.trim()}]);setEmployeeName("");setEmployeeRole("");}}}>+ Добавить</Btn></div>
+              <div style={{padding:"0 16px 16px"}}>{employees.map(e=><div key={e.id} style={{padding:"8px 0",borderTop:`1px solid ${T.border}`,fontSize:13}}><b>{e.name}</b> <span style={{color:T.textSub}}>· {e.role||"Должность не указана"}</span></div>)}{!employees.length&&<span style={{fontSize:12,color:T.textMuted}}>Работников пока нет</span>}</div>
+            </Card>
+            <Card><CH title="Начисления за период"/><div style={{padding:16,display:"flex",flexDirection:"column",gap:12}}>
+              <div style={{display:"flex",gap:10,flexWrap:"wrap"}}><Inp label="С" type="date" value={reportFrom} onChange={setReportFrom}/><Inp label="По" type="date" value={reportTo} onChange={setReportTo}/></div>
+              <div style={{fontSize:11,color:T.textSub}}>Можно выбрать день, неделю, месяц или любой другой период. Отображаются записи из сохранённых заказов.</div>
+              {employees.map(e=>{const rows=reportEntries.filter(r=>String(r.employeeId)===String(e.id));return <div key={e.id} style={{padding:12,background:T.bg2,borderRadius:8}}><div style={{display:"flex",justifyContent:"space-between",gap:10}}><b>{e.name}</b><b style={{color:T.green}}>{fmt(rows.reduce((sum,r)=>sum+employeeEarnings(r),0))} ₽</b></div>{rows.map(r=><div key={r.id} style={{fontSize:11,color:T.textSub,marginTop:6}}>{r.date} · {r.orderName} / {r.positionName} · {r.kind==="installation"?"Монтаж":r.operation||"Изготовление"} · {fmt(employeeEarnings(r))} ₽</div>)}</div>;})}
+            </div></Card>
+          </div>}
 
           {/* ИСТОРИЯ */}
           {tab===5&&(

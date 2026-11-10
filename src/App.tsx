@@ -135,7 +135,7 @@ const defaultSignTypes=[
     plotterOps:[{opId:"pl2",qty:1}],fresas:[],useJA:false,jaDefaults:{board_height:60}},
   {id:6,name:"Буквы ЖА (жидкий акрил)",color:"amber",description:"Акрил, борт и задник считаются модулем ЖА; LED-модули и блок питания добавлены отдельно",
     materials:[{matId:5,qty:50,note:"подсветка — количество модулей вручную",bind:""},{matId:10,qty:1,note:"блок питания — мощность подобрать по LED-нагрузке",bind:""}],norms:[],plotterOps:[],fresas:[],useJA:true,jaDefaults:{board_height:60}},
-  {id:7,name:"Неоновая вывеска",color:"accent",description:"LED-неон на прозрачном акриле 3 мм. Фрезеровка по тарифу акрила 3–4 мм: 2 × периметр неона + периметр. Толщину основы подобрать по габаритам",
+  {id:7,isNeon:true,name:"Неоновая вывеска",color:"accent",description:"LED-неон на прозрачном акриле 3 мм. Фрезеровка по тарифу акрила 3–4 мм: 2 × периметр неона + периметр. Толщину основы подобрать по габаритам",
     materials:[
       {matId:4,qty:1,note:"основа — прозрачный акрил 3 мм",bind:"area"},
       {matId:43,qty:1,note:"LED-неон",bind:"neonPerimeter"},
@@ -285,6 +285,8 @@ const isAreaKey=note=>["лицевая","задняя","основа"].some(k=>(
 const buildPos=(st,norms)=>({
   id:uid(),
   signTypeId:st?.id||null,
+  name:st?.name||"Новая позиция",
+  isNeon:!!st?.isNeon,
   signTypeName:st?.name||"Новая позиция",
   signTypeColor:st?.color||"accent",
   qty:1,area:"",perimeter:"",diodes:"",letters:"",neonPerimeter:"",elements:"",
@@ -460,9 +462,10 @@ function OrderEditor({specEquipment,order,signTypes,materials,norms,hourRate,fre
   const specRates=Object.fromEntries(specEquipment.map(st=>[st.key,st.rate]));
   const [specJobs,setSpecJobs]=useState(order?.mount?.specJobs||{lift:[],crane:[],truck:[]});
   const [showModal,setShowModal]=useState(false);
+  const [newPositionName,setNewPositionName]=useState("");
 
   const updPos=(id,fn)=>setPositions(p=>p.map(x=>x.id===id?fn(x):x));
-  const addPos=st=>{setPositions(p=>[...p,buildPos(st,norms)]);setShowModal(false);};
+  const addPos=st=>{const pos=buildPos(st,norms);setPositions(p=>[...p,{...pos,name:newPositionName.trim()||pos.name}]);setNewPositionName("");setShowModal(false);};
   const delPos=id=>setPositions(p=>p.filter(x=>x.id!==id));
   const toggleExp=id=>updPos(id,x=>({...x,expanded:!x.expanded}));
   const setField=(pid,field,v)=>updPos(pid,x=>({...x,[field]:v}));
@@ -530,23 +533,24 @@ function OrderEditor({specEquipment,order,signTypes,materials,norms,hourRate,fre
       </Card>
 
       <Card>
-        <CH title={`Позиции (${positions.length})`} action={<Btn onClick={()=>setShowModal(true)} style={{height:30,padding:"0 12px",fontSize:12}}>+ Добавить позицию</Btn>}/>
+        <CH title={`Позиции (${positions.length})`} action={<Btn onClick={()=>{setNewPositionName("");setShowModal(true);}} style={{height:30,padding:"0 12px",fontSize:12}}>+ Добавить позицию</Btn>}/>
         <div style={{padding:"12px 18px",display:"flex",flexDirection:"column",gap:10}}>
           {positions.length===0&&<div style={{fontSize:13,color:T.textMuted,padding:"8px 0"}}>Нажмите «Добавить позицию» чтобы начать</div>}
           {positions.map((pos,pi)=>{
             const c=CM[pos.signTypeColor]||CM.accent;
             const cost=calcs[pi];
+            const isNeon=pos.isNeon||Number(pos.signTypeId)===7||/неон/i.test(pos.signTypeName||"");
             return(
               <div key={pos.id} style={{border:`1px solid ${T.border}`,borderRadius:12,overflow:"hidden"}}>
                 <div style={{display:"flex",alignItems:"center",gap:10,padding:"11px 14px",background:T.bg2,cursor:"pointer"}} onClick={()=>toggleExp(pos.id)}>
                   <div style={{width:28,height:28,borderRadius:8,background:c.dim,display:"flex",alignItems:"center",justifyContent:"center",fontSize:13,color:c.dot,flexShrink:0}}>◈</div>
                   <div style={{flex:1}}>
-                    <div style={{fontSize:13,fontWeight:600}}>{pi+1}. {pos.signTypeName}</div>
+                    <div style={{fontSize:13,fontWeight:600}}>{pi+1}. {pos.name||pos.signTypeName}</div>
                     <div style={{fontSize:11,color:T.textMuted,marginTop:2,display:"flex",gap:10,flexWrap:"wrap"}}>
                       <span>{pos.qty} шт</span>
                       {pos.area&&<span>{pos.area} м²</span>}
                       {pos.perimeter&&<span>периметр {pos.perimeter} м</span>}
-                      {pos.letters&&<span>{pos.letters} букв</span>}
+                      {!isNeon&&pos.letters&&<span>{pos.letters} букв</span>}
                       {cost.laborMin>0&&<span style={{color:T.green}}>⏱ сборка {fmtDur(cost.laborMin)}</span>}
                       {(pos.plotterOps||[]).length>0&&<span style={{color:T.accent}}>⬡ плоттер</span>}
                       {(pos.fresas||[]).length>0&&<span style={{color:T.amber}}>⚙ фреза</span>}
@@ -564,18 +568,19 @@ function OrderEditor({specEquipment,order,signTypes,materials,norms,hourRate,fre
                 {pos.expanded&&(
                   <div style={{padding:"14px 18px",display:"flex",flexDirection:"column",gap:16}}>
                     <div style={{display:"flex",flexDirection:"column",gap:12}}>
-                      <div style={{display:"grid",gridTemplateColumns:"80px 1fr 1fr 1fr 1fr",gap:12,alignItems:"end"}}>
+                      <Inp label="Название позиции" value={pos.name??pos.signTypeName} onChange={v=>setField(pos.id,"name",v)} placeholder="Введите название позиции"/>
+                      <div style={{display:"grid",gridTemplateColumns:isNeon?"80px 1fr 1fr 1fr":"80px 1fr 1fr 1fr 1fr",gap:12,alignItems:"end"}}>
                         <Inp label="Кол-во" value={pos.qty} onChange={v=>setField(pos.id,"qty",v)} type="number" min="1"/>
                         <Inp label="Площадь" value={pos.area} onChange={v=>setField(pos.id,"area",v)} type="number" min="0" step="0.01" suffix="м²"/>
                         <Inp label="Периметр" value={pos.perimeter} onChange={v=>setField(pos.id,"perimeter",v)} type="number" min="0" step="0.01" suffix="м.п."/>
-                        <Inp label="Диодов" value={pos.diodes} onChange={v=>setField(pos.id,"diodes",v)} type="number" min="0" suffix="шт"/>
+                        {!isNeon&&<Inp label="Диодов" value={pos.diodes} onChange={v=>setField(pos.id,"diodes",v)} type="number" min="0" suffix="шт"/>}
                         <div style={{background:T.bg0,borderRadius:10,border:`1px solid ${T.border}`,padding:"8px 12px"}}>
                           <div style={{fontSize:10,color:T.textMuted,textTransform:"uppercase",fontWeight:600,marginBottom:4}}>Стоим. ед.</div>
                           <div style={{fontSize:16,fontWeight:700,color:T.accent}}>{fmt(cost.unitCost)} ₽</div>
                         </div>
                       </div>
-                      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:12}}>
-                        <Inp label="Кол-во букв" value={pos.letters||""} onChange={v=>setField(pos.id,"letters",v)} type="number" min="0" suffix="шт"/>
+                      <div style={{display:"grid",gridTemplateColumns:isNeon?"1fr 1fr":"1fr 1fr 1fr",gap:12}}>
+                        {!isNeon&&<Inp label="Кол-во букв" value={pos.letters||""} onChange={v=>setField(pos.id,"letters",v)} type="number" min="0" suffix="шт"/>}
                         <Inp label="Периметр неона" value={pos.neonPerimeter||""} onChange={v=>setField(pos.id,"neonPerimeter",v)} type="number" min="0" step="0.01" suffix="м.п."/>
                         <Inp label="Кол-во элементов" value={pos.elements||""} onChange={v=>setField(pos.id,"elements",v)} type="number" min="0" suffix="шт"/>
                       </div>
@@ -754,7 +759,9 @@ function OrderEditor({specEquipment,order,signTypes,materials,norms,hourRate,fre
       {showModal&&(
         <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.75)",display:"flex",alignItems:"center",justifyContent:"center",zIndex:100}} onClick={()=>setShowModal(false)}>
           <div style={{background:T.bg1,border:`1px solid ${T.border}`,borderRadius:16,padding:"20px 24px",width:520,maxHeight:"80vh",overflowY:"auto"}} onClick={e=>e.stopPropagation()}>
-            <div style={{fontSize:15,fontWeight:700,marginBottom:16}}>Выбор типа вывески</div>
+            <div style={{fontSize:15,fontWeight:700,marginBottom:16}}>Добавление позиции</div>
+            <div style={{marginBottom:16}}><Inp label="Название позиции" value={newPositionName} onChange={setNewPositionName} placeholder="Например: Неон для витрины"/></div>
+            <div style={{fontSize:12,color:T.textSub,marginBottom:10}}>Выберите тип вывески. Если название не заполнено, используем название типа.</div>
             <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:16}}>
               {signTypes.map(st=>{const c=CM[st.color]||CM.accent;return(
                 <button key={st.id} onClick={()=>addPos(st)} style={{padding:"12px 14px",borderRadius:10,border:`1px solid ${T.border}`,background:T.bg2,cursor:"pointer",textAlign:"left"}}>
@@ -1109,7 +1116,7 @@ export default function App(){
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",height:54}}>
             <div style={{display:"flex",alignItems:"center",gap:10}}>
               <div style={{width:28,height:28,borderRadius:8,background:T.accent,display:"flex",alignItems:"center",justifyContent:"center",fontSize:15}}>◈</div>
-              <span style={{fontSize:15,fontWeight:700,letterSpacing:-.3}}>SignCalc <small style={{fontSize:10,color:T.textSub}}>v1.6</small></span>
+              <span style={{fontSize:15,fontWeight:700,letterSpacing:-.3}}>SignCalc <small style={{fontSize:10,color:T.textSub}}>v1.7</small></span>
             </div>
             <div style={{display:"flex"}}>
               {TABS.map(t=>(

@@ -1,5 +1,5 @@
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, createContext, useContext } from "react";
 
 const T={bg0:"#0F1117",bg1:"#181C25",bg2:"#1E2332",bg3:"#252A3A",border:"#2C3348",borderLight:"#353D56",text:"#E8EAF0",textSub:"#7C85A0",textMuted:"#4A5268",accent:"#4F7EF7",accentDim:"#1E2D5A",accentHover:"#6B95FF",green:"#2ECC8F",greenDim:"#0D3526",amber:"#F5A623",amberDim:"#3A2800",red:"#E05C5C",redDim:"#3A1515",purple:"#9B7FF5",purpleDim:"#261E48"};
 const css=`*{box-sizing:border-box;margin:0;padding:0}body{background:${T.bg0};color:${T.text};font-family:-apple-system,BlinkMacSystemFont,'Inter',sans-serif}input,select{outline:none;font-family:inherit}input:focus,select:focus{border-color:${T.accent}!important;box-shadow:0 0 0 3px ${T.accentDim}}button{font-family:inherit;cursor:pointer}::-webkit-scrollbar{width:4px;height:4px}::-webkit-scrollbar-track{background:${T.bg1}}::-webkit-scrollbar-thumb{background:${T.border};border-radius:4px}.hov:hover{background:${T.bg3}!important}.pri:hover{background:${T.accentHover}!important}.sec:hover{border-color:${T.borderLight}!important;background:${T.bg3}!important}.del:hover{background:${T.redDim}!important;color:${T.red}!important}.tab-b:hover{color:${T.text}!important}`;
@@ -46,8 +46,9 @@ const BINDS=[
   {key:"letters",label:"Кол-во букв",field:"letters"},
   {key:"elements",label:"Кол-во элементов",field:"elements"},
 ];
-const bindLabel=k=>BINDS.find(b=>b.key===k)?.label||"";
-const bindVal=(pos,bind)=>{const b=BINDS.find(x=>x.key===bind);return b&&b.field?(Number(pos[b.field])||0):0;};
+const BindContext=createContext(BINDS);
+const bindLabel=(k,binds=BINDS)=>binds.find(b=>b.key===k)?.label||k;
+const bindVal=(pos,bind)=>bind?(Number(pos[bind])||0):0;
 const effQty=(pos,row)=>row.bind?bindVal(pos,row.bind):(Number(row.qty)||0);
 
 // ── Формат времени: минуты → «1 ч. 30 мин.» ──────────────────────────────────
@@ -61,10 +62,9 @@ const fmtDur=min=>{
 };
 
 // ── Формула для длины фрезеровки: сумма коэффициент × параметр позиции ──────
-const FORMULA_KEYS=BINDS.filter(b=>b.key);
-const calcFormula=(pos,formula)=>FORMULA_KEYS.reduce((s,b)=>s+(Number(formula[b.key])||0)*bindVal(pos,b.key),0);
+const calcFormula=(pos,formula)=>Object.entries(formula||{}).reduce((sum,[key,value])=>sum+(Number(value)||0)*bindVal(pos,key),0);
 const fresaMeters=(pos,f)=>f.formula?calcFormula(pos,f.formula):(Number(f.meters)||0);
-const formulaText=formula=>FORMULA_KEYS.filter(b=>Number(formula[b.key])).map(b=>`${formula[b.key]} × ${b.label.toLowerCase()}`).join(" + ")||"0";
+const formulaText=(formula,binds=BINDS)=>Object.entries(formula||{}).filter(([,value])=>Number(value)).map(([key,value])=>`${value} × ${bindLabel(key,binds).toLowerCase()}`).join(" + ")||"0";
 
 const defaultMaterials=[
   {id:20,category:"Листовой",name:"АКП GROSSBOND 3мм",unit:"м²",price:1450,supplier:""},
@@ -192,11 +192,11 @@ const Card=({children,style={},accent=false})=>(<div style={{background:T.bg1,bo
 const CH=({title,action})=>(<div style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"13px 18px",borderBottom:`1px solid ${T.border}`}}><span style={{fontSize:13,fontWeight:600}}>{title}</span>{action}</div>);
 const MC=({label,value,sub,color})=>(<div style={{background:T.bg2,border:`1px solid ${T.border}`,borderRadius:10,padding:"10px 12px"}}><div style={{fontSize:10,color:T.textMuted,textTransform:"uppercase",letterSpacing:.8,fontWeight:600,marginBottom:5}}>{label}</div><div style={{fontSize:18,fontWeight:700,color:color||T.text}}>{value}</div>{sub&&<div style={{fontSize:10,color:T.textMuted,marginTop:2}}>{sub}</div>}</div>);
 
-const BindSel=({value,onChange})=>(
+const BindSel=({value,onChange})=>{const binds=useContext(BindContext);return (
   <select value={value||""} onChange={e=>onChange(e.target.value)} title="Привязка количества к параметрам позиции" style={{...SS,fontSize:12,color:value?T.accent:T.textSub,borderColor:value?T.accent:T.border}}>
-    {BINDS.map(b=><option key={b.key} value={b.key}>{b.key?`⊡ ${b.label}`:"Вручную"}</option>)}
+    {binds.map(b=><option key={b.key} value={b.key}>{b.key?`⊡ ${b.label}`:b.label}</option>)}
   </select>
-);
+);};
 
 const QtyInp=({pos,row,onChange})=>{
   const bound=!!row.bind;
@@ -205,11 +205,11 @@ const QtyInp=({pos,row,onChange})=>{
 };
 
 // Ввод коэффициентов формулы: длина = Σ коэффициент × параметр позиции
-const FormulaEdit=({formula,onChange})=>(
+const FormulaEdit=({formula,onChange})=>{const binds=useContext(BindContext);return (
   <div style={{padding:"8px 10px",background:T.bg0,borderRadius:8,border:`1px solid ${T.accent}`}}>
     <div style={{fontSize:10,color:T.textMuted,marginBottom:6}}>Длина реза = сумма (коэффициент × параметр позиции)</div>
-    <div style={{display:"grid",gridTemplateColumns:"repeat(6,1fr)",gap:6}}>
-      {FORMULA_KEYS.map(b=>(
+    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(90px,1fr))",gap:6}}>
+      {binds.filter(b=>b.key).map(b=>(
         <div key={b.key} style={{display:"flex",flexDirection:"column",gap:2}}>
           <span style={{fontSize:9,color:T.textMuted,textTransform:"uppercase",letterSpacing:.4,minHeight:22}}>× {b.label}</span>
           <input type="number" step="0.1" value={formula[b.key]??""} onChange={e=>onChange({...formula,[b.key]:e.target.value})} placeholder="0" style={{...IS,height:30,fontSize:12,padding:"0 8px"}}/>
@@ -217,7 +217,7 @@ const FormulaEdit=({formula,onChange})=>(
       ))}
     </div>
   </div>
-);
+);};
 
 // ── Сортировка и фильтры таблиц ──────────────────────────────────────────────
 const sortRows=(rows,key,dir,getter)=>{
@@ -333,6 +333,7 @@ const calcPos=(pos,materials,norms,hourRate,fresaPL,plotterOpsList,jaCfg)=>{
 
 // ── Станки внутри позиции ────────────────────────────────────────────────────
 function PosStanki({pos,fresaPL,plotterOpsList,updPos}){
+  const binds=useContext(BindContext);
   const fresaGroups=[...new Set(fresaPL.map(x=>x.group))];
   const addFresa=()=>updPos(p=>({...p,fresas:[...(p.fresas||[]),{id:uid(),priceId:fresaPL[0]?.id||"",meters:"",formula:null}]}));
   const delFresa=fid=>updPos(p=>({...p,fresas:(p.fresas||[]).filter(f=>f.id!==fid)}));
@@ -393,7 +394,7 @@ function PosStanki({pos,fresaPL,plotterOpsList,updPos}){
                 <XBtn onClick={()=>delFresa(fr.id)}/>
               </div>
               {isF&&<div style={{marginTop:6}}><FormulaEdit formula={fr.formula} onChange={f=>patchFresa(fr.id,{formula:f})}/></div>}
-              {pr&&<div style={{fontSize:10,color:T.textMuted,marginTop:2,paddingLeft:2}}>{pr.group} · {Number(pr.rate).toFixed(2)} ₽/пог.м{isF?` · ${fmt2(mtr)} пог.м = ${formulaText(fr.formula)}`:""}</div>}
+              {pr&&<div style={{fontSize:10,color:T.textMuted,marginTop:2,paddingLeft:2}}>{pr.group} · {Number(pr.rate).toFixed(2)} ₽/пог.м{isF?` · ${fmt2(mtr)} пог.м = ${formulaText(fr.formula,binds)}`:""}</div>}
             </div>
           );
         })}
@@ -457,6 +458,7 @@ function PosJA({pos,cost,updPos}){
 
 // ── OrderEditor ──────────────────────────────────────────────────────────────
 function OrderEditor({specEquipment,order,signTypes,materials,norms,hourRate,fresaPL,plotterOpsList,jaCfg,onSave,onCancel}){
+  const binds=useContext(BindContext);
   const [name,setName]=useState(order?.name||"");
   const [client,setClient]=useState(order?.client||"");
   const [date,setDate]=useState(order?.date||new Date().toLocaleDateString("ru-RU"));
@@ -578,19 +580,20 @@ function OrderEditor({specEquipment,order,signTypes,materials,norms,hourRate,fre
                       <Inp label="Название позиции" value={pos.name??pos.signTypeName} onChange={v=>setField(pos.id,"name",v)} placeholder="Введите название позиции"/>
                       <div style={{display:"grid",gridTemplateColumns:isNeon?"80px 1fr 1fr 1fr":"80px 1fr 1fr 1fr 1fr",gap:12,alignItems:"end"}}>
                         <Inp label="Кол-во" value={pos.qty} onChange={v=>setField(pos.id,"qty",v)} type="number" min="1"/>
-                        <Inp label="Площадь" value={pos.area} onChange={v=>setField(pos.id,"area",v)} type="number" min="0" step="0.01" suffix="м²"/>
-                        <Inp label="Периметр" value={pos.perimeter} onChange={v=>setField(pos.id,"perimeter",v)} type="number" min="0" step="0.01" suffix="м.п."/>
-                        {!isNeon&&<Inp label="Диодов" value={pos.diodes} onChange={v=>setField(pos.id,"diodes",v)} type="number" min="0" suffix="шт"/>}
+                        <Inp label={bindLabel("area",binds)} value={pos.area} onChange={v=>setField(pos.id,"area",v)} type="number" min="0" step="0.01" suffix={binds.find(b=>b.key==="area")?.unit??"м²"}/>
+                        <Inp label={bindLabel("perimeter",binds)} value={pos.perimeter} onChange={v=>setField(pos.id,"perimeter",v)} type="number" min="0" step="0.01" suffix={binds.find(b=>b.key==="perimeter")?.unit??"м.п."}/>
+                        {!isNeon&&<Inp label={bindLabel("diodes",binds)} value={pos.diodes} onChange={v=>setField(pos.id,"diodes",v)} type="number" min="0" suffix={binds.find(b=>b.key==="diodes")?.unit??"шт"}/>}
                         <div style={{background:T.bg0,borderRadius:10,border:`1px solid ${T.border}`,padding:"8px 12px"}}>
                           <div style={{fontSize:10,color:T.textMuted,textTransform:"uppercase",fontWeight:600,marginBottom:4}}>Стоим. ед.</div>
                           <div style={{fontSize:16,fontWeight:700,color:T.accent}}>{fmt(cost.unitCost)} ₽</div>
                         </div>
                       </div>
                       <div style={{display:"grid",gridTemplateColumns:isNeon?"1fr 1fr":"1fr 1fr 1fr",gap:12}}>
-                        {!isNeon&&<Inp label="Кол-во букв" value={pos.letters||""} onChange={v=>setField(pos.id,"letters",v)} type="number" min="0" suffix="шт"/>}
-                        <Inp label="Периметр неона" value={pos.neonPerimeter||""} onChange={v=>setField(pos.id,"neonPerimeter",v)} type="number" min="0" step="0.01" suffix="м.п."/>
-                        <Inp label="Кол-во элементов" value={pos.elements||""} onChange={v=>setField(pos.id,"elements",v)} type="number" min="0" suffix="шт"/>
+                        {!isNeon&&<Inp label={bindLabel("letters",binds)} value={pos.letters||""} onChange={v=>setField(pos.id,"letters",v)} type="number" min="0" suffix={binds.find(b=>b.key==="letters")?.unit??"шт"}/>}
+                        <Inp label={bindLabel("neonPerimeter",binds)} value={pos.neonPerimeter||""} onChange={v=>setField(pos.id,"neonPerimeter",v)} type="number" min="0" step="0.01" suffix={binds.find(b=>b.key==="neonPerimeter")?.unit??"м.п."}/>
+                        <Inp label={bindLabel("elements",binds)} value={pos.elements||""} onChange={v=>setField(pos.id,"elements",v)} type="number" min="0" suffix={binds.find(b=>b.key==="elements")?.unit??"шт"}/>
                       </div>
+                      {binds.some(b=>b.key.startsWith("custom_"))&&<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(160px,1fr))",gap:12}}>{binds.filter(b=>b.key.startsWith("custom_")).map(b=><Inp key={b.key} label={b.label} value={pos[b.key]??""} onChange={v=>setField(pos.id,b.key,v)} type="number" min="0" step="0.01" suffix={b.unit}/>)}</div>}
                       <div style={{fontSize:11,color:T.textMuted}}>Эти параметры подставляются в строки материалов, операций и формулы фрезеровки с привязкой ⊡.</div>
                     </div>
 
@@ -927,6 +930,7 @@ function LiquidAcrylicModule({cfg,setCfg}){
 
 // ── Редактор типа вывески ────────────────────────────────────────────────────
 function SignTypeEditor({st,materials,norms,fresaPL,plotterOpsList,onSave,onCancel}){
+  const binds=useContext(BindContext);
   const [form,setForm]=useState({name:st?.name||"",description:st?.description||"",color:st?.color||"accent"});
   const [stMats,setStMats]=useState(st?.materials||[]);
   const [stNorms,setStNorms]=useState(st?.norms||[]);
@@ -966,7 +970,7 @@ function SignTypeEditor({st,materials,norms,fresaPL,plotterOpsList,onSave,onCanc
           <div style={{fontSize:12,fontWeight:600,color:T.textSub,marginBottom:8}}>Операции (ручные)</div>
           {stNorms.map((r,i)=>(
             <div key={i} style={{display:"grid",gridTemplateColumns:"1fr 100px 30px",gap:8,marginBottom:6,alignItems:"center"}}>
-              <select value={r.normId} onChange={e=>setStNorms(p=>p.map((x,idx)=>idx===i?{normId:Number(e.target.value),qty:x.qty}:x))} style={{...SS,fontSize:12}}>{norms.map(n=><option key={n.id} value={n.id}>{n.operation}{n.bind?` · ⊡ ${bindLabel(n.bind)}`:""}</option>)}</select>
+              <select value={r.normId} onChange={e=>setStNorms(p=>p.map((x,idx)=>idx===i?{normId:Number(e.target.value),qty:x.qty}:x))} style={{...SS,fontSize:12}}>{norms.map(n=><option key={n.id} value={n.id}>{n.operation}{n.bind?` · ⊡ ${bindLabel(n.bind,binds)}`:""}</option>)}</select>
               <input type="number" value={r.qty} onChange={e=>setStNorms(p=>p.map((x,idx)=>idx===i?{...x,qty:e.target.value}:x))} style={{...IS,fontSize:12}}/>
               <XBtn onClick={()=>setStNorms(p=>p.filter((_,idx)=>idx!==i))}/>
             </div>
@@ -1007,7 +1011,7 @@ function SignTypeEditor({st,materials,norms,fresaPL,plotterOpsList,onSave,onCanc
                   <XBtn onClick={()=>setStFresas(p=>p.filter((_,idx)=>idx!==i))}/>
                 </div>
                 {isF&&<div style={{marginTop:6}}><FormulaEdit formula={r.formula} onChange={f=>patchFresaRow(i,{formula:f})}/></div>}
-                {isF&&<div style={{fontSize:10,color:T.textMuted,marginTop:3,paddingLeft:2}}>Длина реза = {formulaText(r.formula)}</div>}
+                {isF&&<div style={{fontSize:10,color:T.textMuted,marginTop:3,paddingLeft:2}}>Длина реза = {formulaText(r.formula,binds)}</div>}
               </div>
             );
           })}
@@ -1065,6 +1069,20 @@ function PlotterAddForm({onAdd}){
 const EMPTY_NORM={category:"Производство",operation:"",unit:"шт",minutes:"",bind:""};
 
 export default function App(){
+  const [binds,setBinds]=useState(()=>{
+    try {
+      const saved=JSON.parse(localStorage.getItem("signcalc.parameters"));
+      if(!Array.isArray(saved))return BINDS;
+      const builtins=BINDS.map(b=>({...b,...saved.find(x=>x.key===b.key),key:b.key,field:b.field}));
+      const custom=saved.filter((b,i)=>/^custom_[a-z0-9_]+$/.test(b.key)&&b.field===b.key&&saved.findIndex(x=>x.key===b.key)===i);
+      return [...builtins,...custom];
+    }catch{return BINDS;}
+  });
+  const [parameterName,setParameterName]=useState("");
+  const [parameterUnit,setParameterUnit]=useState("");
+  useEffect(()=>{try{localStorage.setItem("signcalc.parameters",JSON.stringify(binds));}catch{}},[binds]);
+  const parameterUnits={area:"м²",perimeter:"м.п.",neonPerimeter:"м.п.",diodes:"шт",letters:"шт",elements:"шт"};
+  const addParameter=()=>{if(!parameterName.trim())return;const key="custom_"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);setBinds(rows=>[...rows,{key,field:key,label:parameterName.trim(),unit:parameterUnit.trim()}]);setParameterName("");setParameterUnit("");};
   const [tab,setTab]=useState(0);
   const [specEquipment,setSpecEquipment]=useState(()=>{
     try {const saved=JSON.parse(localStorage.getItem("signcalc.specEquipment"));
@@ -1113,7 +1131,7 @@ export default function App(){
   const normRows=sortRows(
     norms.filter(n=>(!normCat||n.category===normCat)&&(!normZeroOnly||Number(n.minutes)===0)&&(!normQ||n.operation.toLowerCase().includes(normQ.toLowerCase()))),
     normSort.key,normSort.dir,
-    (n,k)=>(k==="minutes"||k==="cost")?Number(n.minutes):(k==="bind"?bindLabel(n.bind):(n[k]||""))
+    (n,k)=>(k==="minutes"||k==="cost")?Number(n.minutes):(k==="bind"?bindLabel(n.bind,binds):(n[k]||""))
   );
 
   const saveMat=()=>{if(!matForm.name||matForm.price==="")return;if(editMatId){setMaterials(p=>p.map(m=>m.id===editMatId?{...m,...matForm,price:Number(matForm.price)}:m));setEditMatId(null);}else setMaterials(p=>[...p,{...matForm,id:uid(),price:Number(matForm.price)}]);setMatForm({category:CATS[0],name:"",unit:"м²",price:"",supplier:""});};
@@ -1135,14 +1153,14 @@ export default function App(){
   const zeroNorms=norms.filter(n=>Number(n.minutes)===0).length;
 
   return(
-    <>
+    <BindContext.Provider value={binds}>
       <style>{css}</style>
       <div style={{minHeight:"100vh",background:T.bg0,paddingBottom:40}}>
         <div style={{background:T.bg1,borderBottom:`1px solid ${T.border}`,padding:"0 24px",position:"sticky",top:0,zIndex:10}}>
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",height:54}}>
             <div style={{display:"flex",alignItems:"center",gap:10}}>
               <div style={{width:28,height:28,borderRadius:8,background:T.accent,display:"flex",alignItems:"center",justifyContent:"center",fontSize:15}}>◈</div>
-              <span style={{fontSize:15,fontWeight:700,letterSpacing:-.3}}>SignCalc <small style={{fontSize:10,color:T.textSub}}>v1.8</small></span>
+              <span style={{fontSize:15,fontWeight:700,letterSpacing:-.3}}>SignCalc <small style={{fontSize:10,color:T.textSub}}>v1.9</small></span>
             </div>
             <div style={{display:"flex"}}>
               {TABS.map(t=>(
@@ -1204,6 +1222,21 @@ export default function App(){
           {/* ТИПЫ ВЫВЕСОК */}
           {tab===1&&(
             <div style={{display:"flex",flexDirection:"column",gap:16}}>
+              <Card>
+                <CH title="Параметры позиций — привязки"/>
+                <div style={{padding:"14px 18px",display:"flex",flexDirection:"column",gap:10}}>
+                  <div style={{fontSize:12,color:T.textSub}}>Названия используются в привязках материалов, операций, формулах и параметрах заказа. Изменение названия сохраняет существующие связи. Настройки сохраняются в этом браузере.</div>
+                  {binds.map(b=><div key={b.key||"manual"} style={{display:"grid",gridTemplateColumns:"1fr 130px",gap:10}}>
+                    <Inp label={b.key?"Название параметра":"Без привязки"} value={b.label} onChange={v=>setBinds(rows=>rows.map(x=>x.key===b.key?{...x,label:v}:x))}/>
+                    {b.key?<Inp label="Единица" value={b.unit??parameterUnits[b.key]??""} onChange={v=>setBinds(rows=>rows.map(x=>x.key===b.key?{...x,unit:v}:x))}/>:<span style={{fontSize:11,color:T.textMuted,alignSelf:"center"}}>Количество вручную</span>}
+                  </div>)}
+                  <div style={{display:"flex",gap:10,alignItems:"end",flexWrap:"wrap",borderTop:`1px solid ${T.border}`,paddingTop:12}}>
+                    <div style={{flex:"1 1 200px"}}><Inp label="Новый параметр" value={parameterName} onChange={setParameterName} placeholder="Например: длина трубы"/></div>
+                    <div style={{width:130}}><Inp label="Единица" value={parameterUnit} onChange={setParameterUnit} placeholder="м"/></div>
+                    <Btn onClick={addParameter}>+ Добавить</Btn>
+                  </div>
+                </div>
+              </Card>
               {!editStId&&<div style={{padding:12,background:T.bg1,border:`1px solid ${T.border}`,borderRadius:8,fontSize:12,color:T.textSub}}>Состав шаблонов проверен · v1.2. Расход борта, крепёж, мощность питания и толщина основы уточняются по конструкции. Баннерная печать и люверсы добавляются отдельно по смете.</div>}
               {!editStId?(
                 <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(250px,1fr))",gap:12}}>
@@ -1325,7 +1358,7 @@ export default function App(){
                   <Inp label="Операция" value={normForm.operation} onChange={v=>setNormForm(p=>({...p,operation:v}))} span={2}/>
                   <Inp label="Норма на ед., мин" value={normForm.minutes} onChange={v=>setNormForm(p=>({...p,minutes:v}))} type="number" min="0" step="1" suffix="мин"/>
                   <Inp label="Единица" value={normForm.unit} onChange={v=>setNormForm(p=>({...p,unit:v}))}/>
-                  <Sel label="Привязка количества" value={normForm.bind} onChange={v=>setNormForm(p=>({...p,bind:v}))} options={BINDS.map(b=>({value:b.key,label:b.key?`⊡ ${b.label}`:"Вручную"}))} span={2}/>
+                  <Sel label="Привязка количества" value={normForm.bind} onChange={v=>setNormForm(p=>({...p,bind:v}))} options={binds.map(b=>({value:b.key,label:b.key?`⊡ ${b.label}`:"Вручную"}))} span={2}/>
                   <div style={{display:"flex",gap:8,alignItems:"end"}}>
                     <Btn onClick={saveNorm} style={{flex:1}}>{editNormId?"Сохранить":"Добавить"}</Btn>
                     {editNormId&&<Btn variant="sec" onClick={()=>{setEditNormId(null);setNormForm(EMPTY_NORM);}}>✕</Btn>}
@@ -1368,7 +1401,7 @@ export default function App(){
                         <td style={tdS}>{n.operation}</td>
                         <td style={{...tdS,fontWeight:600}}>{Number(n.minutes)>0?<span>{n.minutes} мин{Number(n.minutes)>=60&&<span style={{color:T.textMuted,fontWeight:400,fontSize:11}}> · {fmtDur(n.minutes)}</span>}</span>:<span style={{color:T.amber,fontWeight:500,fontSize:12}}>не задана</span>}</td>
                         <td style={{...tdS,color:T.textMuted}}>{n.unit}</td>
-                        <td style={tdS}>{n.bind?<Tag col="accent">⊡ {bindLabel(n.bind)}</Tag>:<span style={{color:T.textMuted}}>—</span>}</td>
+                        <td style={tdS}>{n.bind?<Tag col="accent">⊡ {bindLabel(n.bind,binds)}</Tag>:<span style={{color:T.textMuted}}>—</span>}</td>
                         <td style={{...tdS,color:T.accent,fontWeight:600}}>{Math.round((Number(n.minutes)||0)/60*Number(hourRate)).toLocaleString("ru-RU")} ₽/{n.unit}</td>
                         <td style={{...tdS,whiteSpace:"nowrap"}}>
                           <Btn variant="sec" onClick={()=>{setNormForm({category:n.category,operation:n.operation,unit:n.unit,minutes:n.minutes,bind:n.bind||""});setEditNormId(n.id);window.scrollTo&&window.scrollTo(0,0);}} style={{height:26,padding:"0 8px",fontSize:11,marginRight:4}}>Ред.</Btn>
@@ -1528,6 +1561,6 @@ export default function App(){
 
         </div>
       </div>
-    </>
+    </BindContext.Provider>
   );
 }

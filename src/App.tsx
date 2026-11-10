@@ -89,6 +89,7 @@ const defaultMaterials=[
   {id:65,category:"Листовой",name:"Акрил 6 мм",unit:"м²",price:0,supplier:""},
   {id:70,category:"Профильная труба",name:"Труба профильная стальная 25×25×1 мм",unit:"м",price:0,supplier:""},
   {id:71,category:"Профильная труба",name:"Труба профильная алюминиевая 25×25×1 мм",unit:"м",price:0,supplier:""},
+  {id:72,category:"Прочее",name:"Алюминиевый борт для объёмных букв",unit:"м",price:0,supplier:""},
 ];
 
 // Норма времени хранится в минутах на единицу
@@ -115,7 +116,7 @@ const defaultNorms=[
 ];
 
 const defaultSignTypes=[
-  {id:1,name:"Объёмные буквы (световые)",color:"accent",description:"Прямое свечение: молочный акрил на лице, борт подобрать отдельно, задник из ПВХ и LED-модули",
+  {id:1,name:"Объемные буквы (клееные)",color:"accent",description:"Прямое свечение: молочный акрил на лице, борт подобрать отдельно, задник из ПВХ и LED-модули",
     materials:[{matId:3,qty:1,note:"лицевая часть — молочный акрил",bind:"area"},{matId:30,qty:1,note:"задняя стенка — ПВХ",bind:"area"},{matId:5,qty:50,note:"подсветка — количество модулей вручную",bind:""},{matId:10,qty:1,note:"блок питания — мощность подобрать по LED-нагрузке",bind:""}],
     norms:[{normId:4,qty:1},{normId:5,qty:1},{normId:11,qty:1}],
     plotterOps:[],fresas:[],useJA:false,jaDefaults:{board_height:60}},
@@ -135,7 +136,7 @@ const defaultSignTypes=[
     materials:[{matId:20,qty:1,note:"лицевая часть",bind:"area"},{matId:7,qty:1,note:"плёнка",bind:"area"},{matId:8,qty:6,note:"крепёж"}],
     norms:[{normId:7,qty:1}],
     plotterOps:[{opId:"pl2",qty:1}],fresas:[],useJA:false,jaDefaults:{board_height:60}},
-  {id:6,name:"Буквы ЖА (жидкий акрил)",color:"amber",description:"Акрил, борт и задник считаются модулем ЖА; LED-модули и блок питания добавлены отдельно",
+  {id:6,name:"Объемные буквы (ЖА)",color:"amber",description:"Акрил, борт и задник считаются модулем ЖА; LED-модули и блок питания добавлены отдельно",
     materials:[{matId:5,qty:50,note:"подсветка — количество модулей вручную",bind:""},{matId:10,qty:1,note:"блок питания — мощность подобрать по LED-нагрузке",bind:""}],norms:[],plotterOps:[],fresas:[],useJA:true,jaDefaults:{board_height:60}},
   {id:7,isNeon:true,name:"Неоновая вывеска",color:"accent",description:"LED-неон на прозрачном акриле 3 мм. Фрезеровка по тарифу акрила 3–4 мм: 2 × периметр неона + периметр. Толщину основы подобрать по габаритам",
     materials:[
@@ -151,6 +152,14 @@ const defaultSignTypes=[
   {id:8,name:"Рама",color:"purple",description:"Рама из стальной или алюминиевой трубы 25×25×1 мм. Укажите расход трубы с учётом перемычек; работы и крепёж добавляются отдельно",
     materials:[{matId:70,qty:0,note:"Рама — расход трубы, м",bind:"",frame:true}],
     norms:[],plotterOps:[],fresas:[],useJA:false,jaDefaults:{board_height:60}},
+  {"id":9,"name":"Табличка","color":"green","description":"Табличка из ПВХ 5 мм с плёночной аппликацией и дистанционным крепежом","materials":[{"matId":60,"qty":1,"note":"лицевая часть","bind":"area"},{"matId":7,"qty":1,"note":"плёнка","bind":"area"},{"matId":8,"qty":4,"note":"крепёж","bind":""}],"norms":[{"normId":7,"qty":1}],"plotterOps":[],"fresas":[],"useJA":false,"jaDefaults":{"board_height":60}},
+  {"id":10,"name":"Стенд","color":"green","description":"Основа из ПВХ 8 мм с аппликацией. Карманы, крепёж и раму добавьте по конструкции","materials":[{"matId":61,"qty":1,"note":"лицевая часть","bind":"area"},{"matId":7,"qty":1,"note":"плёнка","bind":"area"}],"norms":[{"normId":7,"qty":1}],"plotterOps":[],"fresas":[],"useJA":false,"jaDefaults":{"board_height":60}},
+  {"id":11,"name":"Композитный короб","color":"purple","description":"Гнутый короб из АКП с плёночной аппликацией. Расход композита включает развёртку бортов и задаётся вручную","materials":[{"matId":20,"qty":0,"note":"композит — развёртка короба, м²","bind":""},{"matId":7,"qty":1,"note":"плёнка","bind":"area"}],"norms":[{"normId":8,"qty":1},{"normId":7,"qty":1}],"plotterOps":[],"fresas":[],"useJA":false,"jaDefaults":{"board_height":60}},
+  {"id":12,"name":"Композитный короб (инкрустация)","color":"amber","description":"Короб из АКП с инкрустацией молочным акрилом и LED-подсветкой. Укажите расход развёртки и площадь акрила вручную","materials":[{"matId":20,"qty":0,"note":"композит — развёртка короба, м²","bind":""},{"matId":12,"qty":0,"note":"молочный акрил 5 мм — площадь инкрустации, м²","bind":""},{"matId":30,"qty":1,"note":"задняя стенка","bind":"area"},{"matId":5,"qty":50,"note":"LED-модули — количество подобрать по засветке","bind":""},{"matId":10,"qty":1,"note":"блок питания — мощность подобрать по LED-нагрузке","bind":""}],"norms":[{"normId":8,"qty":1}],"plotterOps":[],"fresas":[{"priceId":"f9","meters":"","formula":null},{"priceId":"f12","meters":"","formula":null}],"useJA":false,"jaDefaults":{"board_height":60}},
+  {"id":13,"name":"Пленка","color":"green","description":"Плёночная аппликация: материал по площади. Площадь плоттерных операций задаётся отдельно","materials":[{"matId":7,"qty":1,"note":"плёнка","bind":"area"}],"norms":[{"normId":7,"qty":1}],"plotterOps":[{"opId":"pl1","qty":0},{"opId":"pl2","qty":0},{"opId":"pl3","qty":0}],"fresas":[],"useJA":false,"jaDefaults":{"board_height":60}},
+  {"id":14,"name":"Объемные буквы (ал.борт)","color":"accent","description":"Молочное акриловое лицо, алюминиевый борт и задник из ПВХ. Цену и высоту борта уточните в материалах","materials":[{"matId":3,"qty":1,"note":"лицевая часть","bind":"area"},{"matId":72,"qty":1,"note":"алюминиевый борт — по периметру","bind":"perimeter"},{"matId":30,"qty":1,"note":"задняя стенка","bind":"area"},{"matId":5,"qty":50,"note":"LED-модули — количество подобрать по засветке","bind":""},{"matId":10,"qty":1,"note":"блок питания — мощность подобрать по LED-нагрузке","bind":""}],"norms":[{"normId":13,"qty":1},{"normId":11,"qty":1}],"plotterOps":[],"fresas":[],"useJA":false,"jaDefaults":{"board_height":60}},
+  {"id":15,"name":"Объемные буквы (свет.борт)","color":"amber","description":"Светящиеся лицо и борт из молочного акрила, задник из ПВХ. Площадь полос борта задаётся вручную","materials":[{"matId":3,"qty":1,"note":"лицевая часть","bind":"area"},{"matId":3,"qty":0,"note":"световой борт — площадь полос акрила, м²","bind":""},{"matId":30,"qty":1,"note":"задняя стенка","bind":"area"},{"matId":5,"qty":50,"note":"LED-модули — количество подобрать по засветке","bind":""},{"matId":10,"qty":1,"note":"блок питания — мощность подобрать по LED-нагрузке","bind":""}],"norms":[{"normId":15,"qty":1},{"normId":11,"qty":1}],"plotterOps":[],"fresas":[],"useJA":false,"jaDefaults":{"board_height":60}},
+
 ];
 
 const normalizeMaterialCategory=category=>["металл","пвх","композит","акрил","пэт"].includes((category||"").trim().toLowerCase())?"Листовой":(category||"Прочее").trim();
@@ -1160,7 +1169,7 @@ export default function App(){
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",height:54}}>
             <div style={{display:"flex",alignItems:"center",gap:10}}>
               <div style={{width:28,height:28,borderRadius:8,background:T.accent,display:"flex",alignItems:"center",justifyContent:"center",fontSize:15}}>◈</div>
-              <span style={{fontSize:15,fontWeight:700,letterSpacing:-.3}}>SignCalc <small style={{fontSize:10,color:T.textSub}}>v1.10</small></span>
+              <span style={{fontSize:15,fontWeight:700,letterSpacing:-.3}}>SignCalc <small style={{fontSize:10,color:T.textSub}}>v1.11</small></span>
             </div>
             <div style={{display:"flex"}}>
               {TABS.map(t=>(

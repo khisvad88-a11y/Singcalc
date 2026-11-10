@@ -543,7 +543,7 @@ function OrderEditor({specEquipment,order,signTypes,materials,norms,hourRate,fre
     dlCSV(rows.map(r=>r.join(";")).join("\n"),`materials_${(name||"order").replace(/\s+/g,"_")}.csv`);
   };
 
-  const doSave=()=>onSave({id:order?.id||uid(),name:name||"Заказ",client,date,markup:Number(markup),positions,mount:{cost:mountCost,deliveryH,specRates,specJobs:Object.fromEntries(specEquipment.map(st=>[st.key,(specJobs[st.key]||[]).map(j=>({...j,hours:billableHours(j.hours,st.minHours)}))]))},allPosCost:Math.round(allPosCost),laborMin:Math.round(allLaborMin),mountTotal:Math.round(mountTotal),grandTotal:Math.round(grandTotal),savedAt:new Date().toLocaleDateString("ru-RU")});
+  const doSave=()=>onSave({id:order?.id||uid(),name:name||"Заказ",client,date,markup:Number(markup),positions,positionPrices:calcs.map(c=>({unitCost:c.unitCost,total:c.total})),equipmentLabels:Object.fromEntries(specEquipment.map(st=>[st.key,st.label])),mount:{cost:mountCost,deliveryH,specRates,specJobs:Object.fromEntries(specEquipment.map(st=>[st.key,(specJobs[st.key]||[]).map(j=>({...j,hours:billableHours(j.hours,st.minHours)}))]))},allPosCost:Math.round(allPosCost),laborMin:Math.round(allLaborMin),mountTotal:Math.round(mountTotal),grandTotal:Math.round(grandTotal),savedAt:new Date().toLocaleDateString("ru-RU")});
 
   return(
     <div style={{display:"flex",flexDirection:"column",gap:16}}>
@@ -1122,6 +1122,7 @@ export default function App(){
   const [hourRate,setHourRate]=useState(850);
   const [savedOrders,setSavedOrders]=useState([]);
   const [editingOrder,setEditingOrder]=useState(null);
+  const [viewingOrder,setViewingOrder]=useState(null);
   const [matForm,setMatForm]=useState({category:CATS[0],name:"",unit:"м²",price:"",supplier:""});
   const [editMatId,setEditMatId]=useState(null);
   const [normForm,setNormForm]=useState(EMPTY_NORM);
@@ -1185,11 +1186,11 @@ export default function App(){
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",height:54}}>
             <div style={{display:"flex",alignItems:"center",gap:10}}>
               <div style={{width:28,height:28,borderRadius:8,background:T.accent,display:"flex",alignItems:"center",justifyContent:"center",fontSize:15}}>◈</div>
-              <span style={{fontSize:15,fontWeight:700,letterSpacing:-.3}}>SignCalc <small style={{fontSize:10,color:T.textSub}}>v1.12</small></span>
+              <span style={{fontSize:15,fontWeight:700,letterSpacing:-.3}}>SignCalc <small style={{fontSize:10,color:T.textSub}}>v1.13</small></span>
             </div>
             <div style={{display:"flex"}}>
               {TABS.map(t=>(
-                <button key={t.id} className="tab-b" onClick={()=>{setTab(t.id);setEditingOrder(null);setEditStId(null);}} style={{padding:"0 13px",height:54,border:"none",background:"none",fontSize:12,cursor:"pointer",color:tab===t.id?T.text:T.textMuted,fontWeight:tab===t.id?600:400,borderBottom:tab===t.id?`2px solid ${T.accent}`:"2px solid transparent",display:"flex",alignItems:"center",gap:5}}>
+                <button key={t.id} className="tab-b" onClick={()=>{setTab(t.id);setEditingOrder(null);setViewingOrder(null);setEditStId(null);}} style={{padding:"0 13px",height:54,border:"none",background:"none",fontSize:12,cursor:"pointer",color:tab===t.id?T.text:T.textMuted,fontWeight:tab===t.id?600:400,borderBottom:tab===t.id?`2px solid ${T.accent}`:"2px solid transparent",display:"flex",alignItems:"center",gap:5}}>
                   <span>{t.icon}</span>{t.label}
                 </button>
               ))}
@@ -1200,7 +1201,7 @@ export default function App(){
         <div style={{maxWidth:980,margin:"0 auto",padding:"22px 20px"}}>
 
           {/* ЗАКАЗЫ */}
-          {tab===0&&!editingOrder&&(
+          {tab===0&&!editingOrder&&!viewingOrder&&(
             <div style={{display:"flex",flexDirection:"column",gap:16}}>
               <div style={{display:"flex",alignItems:"center",justifyContent:"space-between"}}>
                 <div><div style={{fontSize:18,fontWeight:700}}>Заказы</div><div style={{fontSize:12,color:T.textMuted,marginTop:2}}>{savedOrders.length} заказов</div></div>
@@ -1216,7 +1217,7 @@ export default function App(){
               ):(
                 <div style={{display:"flex",flexDirection:"column",gap:10}}>
                   {savedOrders.map(o=>(
-                    <div key={o.id} className="hov" style={{background:T.bg1,border:`1px solid ${T.border}`,borderRadius:12,padding:"14px 18px",display:"flex",alignItems:"center",gap:14,cursor:"pointer"}} onClick={()=>setEditingOrder(o)}>
+                    <div key={o.id} className="hov" style={{background:T.bg1,border:`1px solid ${T.border}`,borderRadius:12,padding:"14px 18px",display:"flex",alignItems:"center",gap:14,cursor:"pointer"}} onClick={()=>setViewingOrder(o)}>
                       <div style={{width:40,height:40,borderRadius:10,background:T.accentDim,display:"flex",alignItems:"center",justifyContent:"center",fontSize:18,flexShrink:0}}>📋</div>
                       <div style={{flex:1}}>
                         <div style={{fontSize:14,fontWeight:700,marginBottom:3}}>{o.name}</div>
@@ -1238,6 +1239,29 @@ export default function App(){
               )}
             </div>
           )}
+          {tab===0&&viewingOrder&&(()=>{
+            const order=viewingOrder;
+            const factor=1+(Number(order.markup)||0)/100;
+            const jobs=order.mount?.specJobs||{};
+            const specRows=Object.entries(jobs).map(([key,items])=>({key,hours:(items||[]).reduce((sum,j)=>sum+(Number(j.hours)||0),0),rate:Number(order.mount?.specRates?.[key])||0})).filter(row=>row.hours>0);
+            return <div style={{display:"flex",flexDirection:"column",gap:16}}>
+              <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexWrap:"wrap"}}>
+                <div><div style={{fontSize:18,fontWeight:700}}>{order.name}</div>{order.client&&<div style={{fontSize:12,color:T.textSub,marginTop:4}}>{order.client}</div>}</div>
+                <div style={{display:"flex",gap:8}}><Btn variant="sec" onClick={()=>setViewingOrder(null)}>← К заказам</Btn><Btn onClick={()=>{setEditingOrder(order);setViewingOrder(null);}}>Редактировать</Btn></div>
+              </div>
+              <Card><CH title="Позиции заказа"/><div style={{padding:"12px 18px",overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",fontSize:13}}>
+                <thead><tr>{["Позиция","Количество","Цена за единицу","Стоимость"].map(h=><th key={h} style={thS}>{h}</th>)}</tr></thead>
+                <tbody>{(order.positions||[]).map((pos,i)=>{const saved=order.positionPrices?.[i];const calculated=saved||calcPos(pos,materials,norms,hourRate,fresaPL,plotterOpsList,jaCfg);return <tr key={pos.id} style={{borderTop:`1px solid ${T.border}`}}><td style={tdS}>{pos.name||pos.signTypeName}</td><td style={tdS}>{pos.qty} шт</td><td style={tdS}>{fmt(calculated.unitCost*factor)} ₽</td><td style={{...tdS,fontWeight:600}}>{fmt(calculated.total*factor)} ₽</td></tr>;})}</tbody>
+              </table><div style={{fontSize:11,color:T.textSub,marginTop:10}}>Цены включают наценку {order.markup}%.</div></div></Card>
+              <Card><CH title="Монтаж и спецтехника"/><div style={{padding:"12px 18px",display:"flex",flexDirection:"column",gap:8,fontSize:13}}>
+                <div style={{display:"flex",justifyContent:"space-between"}}><span>Монтажные работы</span><b>{fmt((Number(order.mount?.cost)||0)*factor)} ₽</b></div>
+                <div style={{display:"flex",justifyContent:"space-between"}}><span>Доставка</span><b>{fmt((Number(order.mount?.deliveryH)||0)*1750*factor)} ₽</b></div>
+                {specRows.length===0?<div style={{color:T.textMuted}}>Спецтехника не добавлена</div>:specRows.map(row=><div key={row.key} style={{display:"flex",justifyContent:"space-between",gap:10}}><span>{order.equipmentLabels?.[row.key]||specEquipment.find(st=>st.key===row.key)?.label||row.key} · {row.hours} ч</span><b>{fmt(row.hours*row.rate*factor)} ₽</b></div>)}
+                <div style={{display:"flex",justifyContent:"space-between",borderTop:`1px solid ${T.border}`,paddingTop:10}}><span>Итого монтаж, доставка и спецтехника</span><b>{fmt(order.mountTotal*factor)} ₽</b></div>
+              </div></Card>
+              <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",background:T.bg1,border:`1px solid ${T.border}`,borderRadius:12,padding:"16px 18px"}}><b>Общая стоимость</b><b style={{fontSize:22,color:T.green}}>{fmt(order.grandTotal)} ₽</b></div>
+            </div>;
+          })()}
           {tab===0&&editingOrder&&(
             <OrderEditor specEquipment={specEquipment} order={editingOrder?.id?editingOrder:null} signTypes={signTypes} materials={materials} norms={norms} hourRate={hourRate} fresaPL={fresaPL} plotterOpsList={plotterOpsList} jaCfg={jaCfg}
               onSave={o=>{setSavedOrders(p=>{const i=p.findIndex(x=>x.id===o.id);return i>=0?p.map(x=>x.id===o.id?o:x):[o,...p];});setEditingOrder(null);}}

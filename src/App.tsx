@@ -87,6 +87,8 @@ const defaultMaterials=[
   {id:63,category:"Листовой",name:"Поликарбонат прозрачный 5 мм",unit:"м²",price:0,supplier:""},
   {id:64,category:"Листовой",name:"Поликарбонат прозрачный 6 мм",unit:"м²",price:0,supplier:""},
   {id:65,category:"Листовой",name:"Акрил 6 мм",unit:"м²",price:0,supplier:""},
+  {id:70,category:"Профильная труба",name:"Труба профильная стальная 25×25×1 мм",unit:"м",price:0,supplier:""},
+  {id:71,category:"Профильная труба",name:"Труба профильная алюминиевая 25×25×1 мм",unit:"м",price:0,supplier:""},
 ];
 
 // Норма времени хранится в минутах на единицу
@@ -146,17 +148,20 @@ const defaultSignTypes=[
     plotterOps:[],
     fresas:[{priceId:"f11",meters:"",formula:{neonPerimeter:2,perimeter:1}}],
     useJA:false,jaDefaults:{board_height:60}},
+  {id:8,name:"Рама",color:"purple",description:"Рама из стальной или алюминиевой трубы 25×25×1 мм. Укажите расход трубы с учётом перемычек; работы и крепёж добавляются отдельно",
+    materials:[{matId:70,qty:0,note:"Рама — расход трубы, м",bind:"",frame:true}],
+    norms:[],plotterOps:[],fresas:[],useJA:false,jaDefaults:{board_height:60}},
 ];
 
 const normalizeMaterialCategory=category=>["металл","пвх","композит","акрил","пэт"].includes((category||"").trim().toLowerCase())?"Листовой":(category||"Прочее").trim();
-const CATS=["Листовой","LED","Электрика","Клейкие ленты","Плёнка","Крепёж","Прочее"];
+const CATS=["Листовой","Профильная труба","LED","Электрика","Клейкие ленты","Плёнка","Крепёж","Прочее"];
 const TYPE_COLORS=["accent","green","amber","purple"];
 const SPETSTEKHNIKA=[{key:"lift",label:"Автовышка",icon:"🚒",rate:3500,minHours:4},{key:"crane",label:"Кран",icon:"🏗",rate:6000,minHours:4},{key:"truck",label:"Самогруз",icon:"🚛",rate:2500,minHours:4}];
 const billableHours=(hours,minHours)=>Math.max(Number(minHours)||0.5,Number(hours)||0);
 
 const TABS=[{id:0,label:"Заказы",icon:"📋"},{id:1,label:"Типы вывесок",icon:"◈"},{id:2,label:"Материалы",icon:"⊞"},{id:3,label:"Нормативы",icon:"⏱"},{id:4,label:"Станки",icon:"⚙"},{id:5,label:"История",icon:"◷"}];
 const CM={accent:{dot:T.accent,dim:T.accentDim,text:T.accent},green:{dot:T.green,dim:T.greenDim,text:T.green},amber:{dot:T.amber,dim:T.amberDim,text:T.amber},purple:{dot:T.purple,dim:T.purpleDim,text:T.purple}};
-const CC={"Листовой":"green","LED":"amber","Плёнка":"purple","Крепёж":"accent","Прочее":"purple","Производство":"accent","Монтаж":"green","Электрика":"amber","Клейкие ленты":"green"};
+const CC={"Листовой":"green","Профильная труба":"purple","LED":"amber","Плёнка":"purple","Крепёж":"accent","Прочее":"purple","Производство":"accent","Монтаж":"green","Электрика":"amber","Клейкие ленты":"green"};
 
 const uid=()=>String(Date.now()+Math.random());
 const fmt=n=>Math.round(n||0).toLocaleString("ru-RU");
@@ -290,7 +295,7 @@ const buildPos=(st,norms)=>({
   signTypeName:st?.name||"Новая позиция",
   signTypeColor:st?.color||"accent",
   qty:1,area:"",perimeter:"",diodes:"",letters:"",neonPerimeter:"",elements:"",
-  mats:(st?.materials||[]).map(r=>({id:uid(),matId:r.matId,qty:r.qty,note:r.note||"",bind:r.bind??(isAreaKey(r.note)?"area":"")})),
+  mats:(st?.materials||[]).map(r=>({id:uid(),matId:r.matId,qty:r.qty,frame:!!r.frame,note:r.note||"",bind:r.bind??(isAreaKey(r.note)?"area":"")})),
   ops:(st?.norms||[]).map(r=>{
     const nd=(norms||[]).find(n=>n.id===Number(r.normId));
     return {id:uid(),normId:r.normId,qty:r.qty,bind:r.bind??(nd?.bind||"")};
@@ -470,6 +475,8 @@ function OrderEditor({specEquipment,order,signTypes,materials,norms,hourRate,fre
   const toggleExp=id=>updPos(id,x=>({...x,expanded:!x.expanded}));
   const setField=(pid,field,v)=>updPos(pid,x=>({...x,[field]:v}));
 
+  const frameMaterials=materials.filter(m=>m.category==="Профильная труба");
+  const addFrame=id=>{if(!frameMaterials.length)return;updPos(id,x=>({...x,mats:[...x.mats,{id:uid(),matId:frameMaterials[0]?.id,qty:0,note:"Рама — расход трубы, м",bind:"",frame:true}]}));};
   const addMat=id=>updPos(id,x=>({...x,mats:[...x.mats,{id:uid(),matId:materials[0]?.id,qty:1,note:"",bind:""}]}));
   const delMat=(pid,mid)=>updPos(pid,x=>({...x,mats:x.mats.filter(m=>m.id!==mid)}));
   const updMat=(pid,mid,f,v)=>updPos(pid,x=>({...x,mats:x.mats.map(m=>m.id===mid?{...m,[f]:v}:m)}));
@@ -592,8 +599,8 @@ function OrderEditor({specEquipment,order,signTypes,materials,norms,hourRate,fre
                         <span style={{fontSize:12,fontWeight:600,color:T.textSub}}>Материалы</span>
                         <Btn variant="sec" onClick={()=>addMat(pos.id)} style={{height:26,padding:"0 10px",fontSize:11}}>+ Добавить</Btn>
                       </div>
-                      {pos.mats.length===0&&<div style={{fontSize:12,color:T.textMuted}}>Нет материалов</div>}
-                      {pos.mats.map(m=>(
+                      {pos.mats.filter(m=>!m.frame).length===0&&<div style={{fontSize:12,color:T.textMuted}}>Нет материалов</div>}
+                      {pos.mats.filter(m=>!m.frame).map(m=>(
                         <div key={m.id} style={{display:"grid",gridTemplateColumns:"1fr 100px 150px 110px 30px",gap:8,marginBottom:6,alignItems:"center"}}>
                           <select value={m.matId} onChange={e=>updMat(pos.id,m.id,"matId",e.target.value)} style={{...SS,fontSize:12}}>
                             {materials.map(x=><option key={x.id} value={x.id}>{x.name} — {x.price.toLocaleString("ru-RU")} ₽/{x.unit}</option>)}
@@ -604,6 +611,24 @@ function OrderEditor({specEquipment,order,signTypes,materials,norms,hourRate,fre
                           <XBtn onClick={()=>delMat(pos.id,m.id)}/>
                         </div>
                       ))}
+                    </div>
+
+                    <div style={{padding:12,background:T.bg2,borderRadius:8,border:`1px solid ${T.border}`}}>
+                      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,marginBottom:8}}>
+                        <span style={{fontSize:12,fontWeight:600}}>Рама в составе позиции</span>
+                        <Btn variant="sec" onClick={()=>addFrame(pos.id)} disabled={!frameMaterials.length} style={{height:26,padding:"0 10px",fontSize:11}}>+ Добавить раму</Btn>
+                      </div>
+                      {pos.mats.filter(m=>m.frame).map(m=>{
+                        const material=materials.find(x=>x.id===Number(m.matId));
+                        return <div key={m.id} style={{display:"flex",gap:8,alignItems:"end",flexWrap:"wrap",marginBottom:8}}>
+                          <div style={{flex:"1 1 260px"}}><Sel label="Труба" value={m.matId} onChange={v=>updMat(pos.id,m.id,"matId",v)} options={frameMaterials.map(x=>({value:x.id,label:`${x.name} — ${fmt(x.price)} ₽/м`}))}/></div>
+                          <div style={{width:120}}><F label="Расход трубы, м"><QtyInp pos={pos} row={m} onChange={v=>updMat(pos.id,m.id,"qty",Math.max(0,Number(v)||0))}/></F></div>
+                          <span style={{fontSize:13,color:T.accent,paddingBottom:10}}>{fmt((material?.price||0)*effQty(pos,m))} ₽</span>
+                          <XBtn onClick={()=>delMat(pos.id,m.id)}/>
+                        </div>;
+                      })}
+                      <div style={{fontSize:11,color:T.textSub}}>Расход на одно изделие: внешний контур и перемычки. Стоимость трубы входит в материалы позиции и умножается на количество изделий. Работы и крепёж добавьте отдельно.</div>
+                      {pos.mats.some(m=>m.frame&&!Number(materials.find(x=>x.id===Number(m.matId))?.price))&&<div style={{fontSize:11,color:T.amber,marginTop:6}}>Заполните цену трубы в справочнике материалов — сейчас 0 ₽/м.</div>}
                     </div>
 
                     <div>
@@ -934,6 +959,7 @@ function SignTypeEditor({st,materials,norms,fresaPL,plotterOpsList,onSave,onCanc
             </div>
           ))}
           <Btn variant="sec" onClick={()=>setStMats(p=>[...p,{matId:materials[0]?.id,qty:1,note:"",bind:""}])} style={{height:28,padding:"0 10px",fontSize:11}}>+ Материал</Btn>
+          <Btn variant="sec" onClick={()=>{const pipe=materials.find(m=>m.category==="Профильная труба");if(pipe)setStMats(p=>[...p,{matId:pipe.id,qty:0,note:"Рама — расход трубы, м",bind:"",frame:true}]);}} style={{height:28,padding:"0 10px",fontSize:11,marginLeft:8}}>+ Рама в составе вывески</Btn>
         </div>
 
         <div>
@@ -1116,7 +1142,7 @@ export default function App(){
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",height:54}}>
             <div style={{display:"flex",alignItems:"center",gap:10}}>
               <div style={{width:28,height:28,borderRadius:8,background:T.accent,display:"flex",alignItems:"center",justifyContent:"center",fontSize:15}}>◈</div>
-              <span style={{fontSize:15,fontWeight:700,letterSpacing:-.3}}>SignCalc <small style={{fontSize:10,color:T.textSub}}>v1.7</small></span>
+              <span style={{fontSize:15,fontWeight:700,letterSpacing:-.3}}>SignCalc <small style={{fontSize:10,color:T.textSub}}>v1.8</small></span>
             </div>
             <div style={{display:"flex"}}>
               {TABS.map(t=>(

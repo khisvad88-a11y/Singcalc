@@ -663,26 +663,27 @@ function OrderEditor({specEquipment,order,signTypes,materials,norms,hourRate,fre
           </div>
           <div>
             <div style={{fontSize:12,fontWeight:600,color:T.textSub,marginBottom:10}}>Спецтехника</div>
-            <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:14}}>
+            <div style={{display:"flex",flexDirection:"column",gap:5}}>
               {specEquipment.map(st=>(
-                <div key={st.key} style={{background:T.bg2,padding:12,borderRadius:8,border:`1px solid ${T.border}`}}>
-                  <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,marginBottom:8}}>
-                    <span style={{fontSize:13,fontWeight:600}}>{st.icon} {st.label}</span>
-                    <button aria-label={`Добавить ${st.label}`} title="Добавить выезд" className="sec" onClick={()=>setSpecJobs(p=>({...p,[st.key]:[...(p[st.key]||[]),{id:uid(),hours:st.minHours}]}))} style={{height:28,width:28,borderRadius:6,border:`1px solid ${T.border}`,background:T.bg1,color:T.accent,fontSize:20}}>+</button>
-                  </div>
-                  <div style={{fontSize:11,color:T.textSub,marginBottom:10}}>{fmt(st.rate)} ₽/ч · минимум {st.minHours} ч</div>
+                <div key={st.key} style={{display:"flex",alignItems:"center",gap:10,minHeight:30,padding:"3px 8px",background:T.bg2,borderRadius:6,border:`1px solid ${T.border}`,overflowX:"auto",whiteSpace:"nowrap"}}>
+                  <span style={{fontSize:12,fontWeight:600,minWidth:110,flexShrink:0}}><span style={{fontSize:12}}>{st.icon}</span> {st.label}</span>
+                  <button aria-label={`Добавить ${st.label}`} title="Добавить выезд" className="sec" onClick={()=>setSpecJobs(p=>({...p,[st.key]:[...(p[st.key]||[]),{id:uid(),hours:st.minHours}]}))} style={{height:22,width:22,flexShrink:0,padding:0,borderRadius:4,border:`1px solid ${T.border}`,background:T.bg1,color:T.accent,fontSize:15,lineHeight:"20px"}}>+</button>
+                  <span style={{fontSize:11,color:T.textSub,flexShrink:0}}>{fmt(st.rate)} ₽/ч · мин. {st.minHours} ч</span>
                   {(specJobs[st.key]||[]).map((j,i)=>(
-                    <div key={j.id} style={{display:"grid",gridTemplateColumns:"1fr 26px",gap:6,marginBottom:8,alignItems:"end"}}>
-                      <label style={{fontSize:11,color:T.textSub}}>Выезд {i+1}, часов
-                        <input aria-label={`${st.label}, выезд ${i+1}, часов`} type="number" min={st.minHours} step="0.5" value={billableHours(j.hours,st.minHours)} onChange={e=>setSpecJobs(p=>({...p,[st.key]:p[st.key].map(x=>x.id===j.id?{...x,hours:billableHours(e.target.value,st.minHours)}:x)}))} style={{...IS,fontSize:12,marginTop:4}}/>
-                      </label>
-                      <XBtn onClick={()=>setSpecJobs(p=>({...p,[st.key]:p[st.key].filter(x=>x.id!==j.id)}))}/>
+                    <div key={j.id} style={{display:"inline-flex",alignItems:"center",gap:4,flexShrink:0}}>
+                      <input aria-label={`${st.label}, выезд ${i+1}, часов`} title={`Выезд ${i+1}, минимум ${st.minHours} ч`} type="number" min={st.minHours} step="0.5" value={billableHours(j.hours,st.minHours)} onChange={e=>setSpecJobs(p=>({...p,[st.key]:p[st.key].map(x=>x.id===j.id?{...x,hours:billableHours(e.target.value,st.minHours)}:x)}))} style={{...IS,height:22,width:62,padding:"0 5px",fontSize:11}}/>
+                      <span style={{fontSize:11,color:T.textSub}}>ч</span>
+                      <button aria-label={`Удалить выезд ${i+1}: ${st.label}`} className="del" onClick={()=>setSpecJobs(p=>({...p,[st.key]:p[st.key].filter(x=>x.id!==j.id)}))} style={{height:20,width:20,padding:0,border:"none",borderRadius:4,background:"none",color:T.textMuted,fontSize:14}}>×</button>
                     </div>
                   ))}
-                  {specTotal(st.key)>0&&<div style={{fontSize:13,color:T.accent,fontWeight:600}}>{fmt(specTotal(st.key))} ₽</div>}
+                  <span style={{marginLeft:"auto",fontSize:12,fontWeight:600,color:specTotal(st.key)>0?T.accent:T.textMuted,flexShrink:0}}>{fmt(specTotal(st.key))} ₽</span>
                 </div>
               ))}
             </div>
+          </div>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,paddingTop:12,borderTop:`1px solid ${T.border}`}}>
+            <div><div style={{fontSize:13,fontWeight:600}}>Итого монтаж и доставка</div><div style={{fontSize:11,color:T.textSub,marginTop:3}}>Монтажные работы + доставка + спецтехника · до наценки</div></div>
+            <strong aria-live="polite" style={{fontSize:20,color:T.green,whiteSpace:"nowrap"}}>{fmt(mountTotal)} ₽</strong>
           </div>
         </div>
       </Card>
@@ -1106,7 +1107,7 @@ export default function App(){
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",height:54}}>
             <div style={{display:"flex",alignItems:"center",gap:10}}>
               <div style={{width:28,height:28,borderRadius:8,background:T.accent,display:"flex",alignItems:"center",justifyContent:"center",fontSize:15}}>◈</div>
-              <span style={{fontSize:15,fontWeight:700,letterSpacing:-.3}}>SignCalc <small style={{fontSize:10,color:T.textSub}}>v1.3</small></span>
+              <span style={{fontSize:15,fontWeight:700,letterSpacing:-.3}}>SignCalc <small style={{fontSize:10,color:T.textSub}}>v1.4</small></span>
             </div>
             <div style={{display:"flex"}}>
               {TABS.map(t=>(

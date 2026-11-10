@@ -1154,13 +1154,13 @@ export default function App(){
 
   return(
     <BindContext.Provider value={binds}>
-      <style>{css}</style>
+      <style>{css+`.parameter-settings input{height:28px!important;font-size:12px!important;padding:0 8px!important}.parameter-settings label{font-size:9px!important;letter-spacing:.3px!important}.parameter-settings summary:hover{color:${T.text}!important}`}</style>
       <div style={{minHeight:"100vh",background:T.bg0,paddingBottom:40}}>
         <div style={{background:T.bg1,borderBottom:`1px solid ${T.border}`,padding:"0 24px",position:"sticky",top:0,zIndex:10}}>
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",height:54}}>
             <div style={{display:"flex",alignItems:"center",gap:10}}>
               <div style={{width:28,height:28,borderRadius:8,background:T.accent,display:"flex",alignItems:"center",justifyContent:"center",fontSize:15}}>◈</div>
-              <span style={{fontSize:15,fontWeight:700,letterSpacing:-.3}}>SignCalc <small style={{fontSize:10,color:T.textSub}}>v1.9</small></span>
+              <span style={{fontSize:15,fontWeight:700,letterSpacing:-.3}}>SignCalc <small style={{fontSize:10,color:T.textSub}}>v1.10</small></span>
             </div>
             <div style={{display:"flex"}}>
               {TABS.map(t=>(
@@ -1222,21 +1222,7 @@ export default function App(){
           {/* ТИПЫ ВЫВЕСОК */}
           {tab===1&&(
             <div style={{display:"flex",flexDirection:"column",gap:16}}>
-              <Card>
-                <CH title="Параметры позиций — привязки"/>
-                <div style={{padding:"14px 18px",display:"flex",flexDirection:"column",gap:10}}>
-                  <div style={{fontSize:12,color:T.textSub}}>Названия используются в привязках материалов, операций, формулах и параметрах заказа. Изменение названия сохраняет существующие связи. Настройки сохраняются в этом браузере.</div>
-                  {binds.map(b=><div key={b.key||"manual"} style={{display:"grid",gridTemplateColumns:"1fr 130px",gap:10}}>
-                    <Inp label={b.key?"Название параметра":"Без привязки"} value={b.label} onChange={v=>setBinds(rows=>rows.map(x=>x.key===b.key?{...x,label:v}:x))}/>
-                    {b.key?<Inp label="Единица" value={b.unit??parameterUnits[b.key]??""} onChange={v=>setBinds(rows=>rows.map(x=>x.key===b.key?{...x,unit:v}:x))}/>:<span style={{fontSize:11,color:T.textMuted,alignSelf:"center"}}>Количество вручную</span>}
-                  </div>)}
-                  <div style={{display:"flex",gap:10,alignItems:"end",flexWrap:"wrap",borderTop:`1px solid ${T.border}`,paddingTop:12}}>
-                    <div style={{flex:"1 1 200px"}}><Inp label="Новый параметр" value={parameterName} onChange={setParameterName} placeholder="Например: длина трубы"/></div>
-                    <div style={{width:130}}><Inp label="Единица" value={parameterUnit} onChange={setParameterUnit} placeholder="м"/></div>
-                    <Btn onClick={addParameter}>+ Добавить</Btn>
-                  </div>
-                </div>
-              </Card>
+
               {!editStId&&<div style={{padding:12,background:T.bg1,border:`1px solid ${T.border}`,borderRadius:8,fontSize:12,color:T.textSub}}>Состав шаблонов проверен · v1.2. Расход борта, крепёж, мощность питания и толщина основы уточняются по конструкции. Баннерная печать и люверсы добавляются отдельно по смете.</div>}
               {!editStId?(
                 <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(250px,1fr))",gap:12}}>
@@ -1271,6 +1257,21 @@ export default function App(){
                   onSave={data=>{if(editStId==="new")setSignTypes(p=>[...p,{...data,id:uid()}]);else setSignTypes(p=>p.map(s=>s.id===editStId?{...s,...data}:s));setEditStId(null);}}
                   onCancel={()=>setEditStId(null)}/>
               )}
+              <details className="parameter-settings" style={{maxWidth:580}}>
+                <summary style={{cursor:"pointer",fontSize:12,fontWeight:600,color:T.textSub,padding:"8px 12px",border:`1px solid ${T.border}`,borderRadius:7,background:T.bg1,width:"fit-content"}}>Параметры позиций</summary>
+                <div style={{padding:"10px 12px",marginTop:6,background:T.bg1,border:`1px solid ${T.border}`,borderRadius:8,display:"flex",flexDirection:"column",gap:6}}>
+                  <div style={{fontSize:11,color:T.textSub}}>Названия используются в привязках материалов, операций, формулах и параметрах заказа. Изменение названия сохраняет существующие связи. Настройки сохраняются в этом браузере.</div>
+                  {binds.map(b=><div key={b.key||"manual"} style={{display:"grid",gridTemplateColumns:"1fr 90px",gap:8}}>
+                    <Inp label={b.key?"Название параметра":"Без привязки"} value={b.label} onChange={v=>setBinds(rows=>rows.map(x=>x.key===b.key?{...x,label:v}:x))}/>
+                    {b.key?<Inp label="Единица" value={b.unit??parameterUnits[b.key]??""} onChange={v=>setBinds(rows=>rows.map(x=>x.key===b.key?{...x,unit:v}:x))}/>:<span style={{fontSize:11,color:T.textMuted,alignSelf:"center"}}>Количество вручную</span>}
+                  </div>)}
+                  <div style={{display:"flex",gap:8,alignItems:"end",flexWrap:"wrap",borderTop:`1px solid ${T.border}`,paddingTop:8}}>
+                    <div style={{flex:"1 1 200px"}}><Inp label="Новый параметр" value={parameterName} onChange={setParameterName} placeholder="Например: длина трубы"/></div>
+                    <div style={{width:90}}><Inp label="Единица" value={parameterUnit} onChange={setParameterUnit} placeholder="м"/></div>
+                    <Btn onClick={addParameter} style={{height:28,fontSize:11,padding:"0 10px"}}>+ Добавить</Btn>
+                  </div>
+                </div>
+              </details>
             </div>
           )}
 

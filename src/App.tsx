@@ -162,6 +162,18 @@ const defaultSignTypes=[
 
 ];
 
+const reorderSignTypes=(rows,fromId,toId)=>{
+  const from=rows.findIndex(row=>String(row.id)===String(fromId));
+  const to=rows.findIndex(row=>String(row.id)===String(toId));
+  if(from<0||to<0||from===to)return rows;
+  const next=[...rows];const [moved]=next.splice(from,1);next.splice(to,0,moved);return next;
+};
+const applySignTypeOrder=(rows,order)=>{
+  if(!Array.isArray(order))return rows;
+  const ids=[...new Set(order.map(String))];
+  return [...ids.map(id=>rows.find(row=>String(row.id)===id)).filter(Boolean),...rows.filter(row=>!ids.includes(String(row.id)))];
+};
+
 const normalizeMaterialCategory=category=>["металл","пвх","композит","акрил","пэт"].includes((category||"").trim().toLowerCase())?"Листовой":(category||"Прочее").trim();
 const CATS=["Листовой","Профильная труба","LED","Электрика","Клейкие ленты","Плёнка","Крепёж","Прочее"];
 const TYPE_COLORS=["accent","green","amber","purple"];
@@ -1102,7 +1114,11 @@ export default function App(){
   const updateSpec=(key,field,value)=>setSpecEquipment(rows=>rows.map(st=>st.key===key?{...st,[field]:field==="label"?value:Math.max(field==="minHours"?0.5:0,Number(value)||0)}:st));
   const [materials,setMaterials]=useState(defaultMaterials);
   const [norms,setNorms]=useState(defaultNorms);
-  const [signTypes,setSignTypes]=useState(defaultSignTypes);
+  const [signTypes,setSignTypes]=useState(()=>{try{return applySignTypeOrder(defaultSignTypes,JSON.parse(localStorage.getItem("signcalc.signTypeOrder")));}catch{return defaultSignTypes;}});
+  const draggedType=useRef(null);
+  const [dropType,setDropType]=useState(null);
+  useEffect(()=>{try{localStorage.setItem("signcalc.signTypeOrder",JSON.stringify(signTypes.map(st=>st.id)));}catch{}},[signTypes]);
+  const moveType=(id,delta)=>setSignTypes(rows=>{const index=rows.findIndex(st=>st.id===id);return index<0||index+delta<0||index+delta>=rows.length?rows:reorderSignTypes(rows,id,rows[index+delta].id);});
   const [hourRate,setHourRate]=useState(850);
   const [savedOrders,setSavedOrders]=useState([]);
   const [editingOrder,setEditingOrder]=useState(null);
@@ -1169,7 +1185,7 @@ export default function App(){
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",height:54}}>
             <div style={{display:"flex",alignItems:"center",gap:10}}>
               <div style={{width:28,height:28,borderRadius:8,background:T.accent,display:"flex",alignItems:"center",justifyContent:"center",fontSize:15}}>◈</div>
-              <span style={{fontSize:15,fontWeight:700,letterSpacing:-.3}}>SignCalc <small style={{fontSize:10,color:T.textSub}}>v1.11</small></span>
+              <span style={{fontSize:15,fontWeight:700,letterSpacing:-.3}}>SignCalc <small style={{fontSize:10,color:T.textSub}}>v1.12</small></span>
             </div>
             <div style={{display:"flex"}}>
               {TABS.map(t=>(
@@ -1233,10 +1249,16 @@ export default function App(){
             <div style={{display:"flex",flexDirection:"column",gap:16}}>
 
               {!editStId&&<div style={{padding:12,background:T.bg1,border:`1px solid ${T.border}`,borderRadius:8,fontSize:12,color:T.textSub}}>Состав шаблонов проверен · v1.2. Расход борта, крепёж, мощность питания и толщина основы уточняются по конструкции. Баннерная печать и люверсы добавляются отдельно по смете.</div>}
+              {!editStId&&<div style={{fontSize:12,color:T.textSub}}>Перетаскивайте карточки за ⠿ или меняйте порядок кнопками ← →. Порядок сохраняется в этом браузере и используется при добавлении позиции.</div>}
               {!editStId?(
                 <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(250px,1fr))",gap:12}}>
-                  {signTypes.map(st=>{const c=CM[st.color]||CM.accent;return(
-                    <div key={st.id} className="hov" style={{background:T.bg1,border:`1px solid ${T.border}`,borderRadius:14,padding:"16px 18px"}}>
+                  {signTypes.map((st,index)=>{const c=CM[st.color]||CM.accent;return(
+                    <div key={st.id} className="hov" onDragOver={e=>{if(draggedType.current!==null){e.preventDefault();e.dataTransfer.dropEffect="move";setDropType(st.id);}}} onDrop={e=>{e.preventDefault();if(draggedType.current!==null)setSignTypes(rows=>reorderSignTypes(rows,draggedType.current,st.id));draggedType.current=null;setDropType(null);}} style={{background:T.bg1,border:`1px solid ${dropType===st.id?T.accent:T.border}`,boxShadow:dropType===st.id?`0 0 0 2px ${T.accentDim}`:"none",borderRadius:14,padding:"16px 18px",position:"relative"}}>
+                      <div style={{position:"absolute",right:12,top:12,display:"flex",gap:4}}>
+                        <button aria-label={`Перетащить: ${st.name}`} title="Перетащите карточку на новое место" draggable onDragStart={e=>{draggedType.current=st.id;e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",String(st.id));}} onDragEnd={()=>{draggedType.current=null;setDropType(null);}} style={{height:26,width:26,padding:0,border:`1px solid ${T.border}`,borderRadius:5,background:T.bg2,color:T.textSub,cursor:"grab",fontSize:17}}>⠿</button>
+                        <button aria-label={`Переместить раньше: ${st.name}`} title="Переместить раньше" disabled={index===0} onClick={()=>moveType(st.id,-1)} style={{height:26,width:26,padding:0,border:`1px solid ${T.border}`,borderRadius:5,background:T.bg2,color:T.textSub,opacity:index===0?.3:1}}>←</button>
+                        <button aria-label={`Переместить позже: ${st.name}`} title="Переместить позже" disabled={index===signTypes.length-1} onClick={()=>moveType(st.id,1)} style={{height:26,width:26,padding:0,border:`1px solid ${T.border}`,borderRadius:5,background:T.bg2,color:T.textSub,opacity:index===signTypes.length-1?.3:1}}>→</button>
+                      </div>
                       <div style={{width:32,height:32,borderRadius:8,background:c.dim,display:"flex",alignItems:"center",justifyContent:"center",fontSize:16,color:c.dot,marginBottom:10}}>◈</div>
                       <div style={{fontSize:13,fontWeight:700,marginBottom:5}}>{st.name}</div>
                       <div style={{fontSize:11,color:T.textMuted,marginBottom:8,minHeight:28}}>{st.description}</div>

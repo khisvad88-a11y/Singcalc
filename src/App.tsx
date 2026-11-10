@@ -67,23 +67,26 @@ const fresaMeters=(pos,f)=>f.formula?calcFormula(pos,f.formula):(Number(f.meters
 const formulaText=formula=>FORMULA_KEYS.filter(b=>Number(formula[b.key])).map(b=>`${formula[b.key]} × ${b.label.toLowerCase()}`).join(" + ")||"0";
 
 const defaultMaterials=[
-  {id:1,category:"Листовой",name:"Нержавеющая сталь 1мм",unit:"м²",price:4200,supplier:"МеталлСервис"},
-  {id:2,category:"Листовой",name:"Алюминий листовой 2мм",unit:"м²",price:3100,supplier:"АлюмТрейд"},
-  {id:9,category:"Листовой",name:"Оцинкованная сталь 0.8мм",unit:"м²",price:1800,supplier:"МеталлСервис"},
-  {id:20,category:"Листовой",name:"АКП GROSSBOND 3мм",unit:"м²",price:1450,supplier:"Зенон"},
-  {id:3,category:"Листовой",name:"Акрил ZENOCRYL молочный 3мм",unit:"м²",price:2400,supplier:"Зенон"},
-  {id:4,category:"Листовой",name:"Акрил ZENOCRYL прозрачный 3мм",unit:"м²",price:2200,supplier:"Зенон"},
-  {id:12,category:"Листовой",name:"Акрил литой молочный 5мм",unit:"м²",price:3800,supplier:"Зенон"},
-  {id:30,category:"Листовой",name:"Вспененный ПВХ ZENOPLAN 3мм",unit:"м²",price:680,supplier:"Зенон"},
-  {id:5,category:"LED",name:"LED модуль Infinilite BASIC 12V",unit:"шт",price:22,supplier:"Зенон"},
-  {id:40,category:"LED",name:"LED модуль Infinilite CLASSIC 12V",unit:"шт",price:28,supplier:"Зенон"},
-  {id:6,category:"LED",name:"LED лента 60 диод/м 12V",unit:"м",price:320,supplier:"Зенон"},
-  {id:43,category:"LED",name:"LED-неон гибкий Infinilite 12V",unit:"м",price:680,supplier:"Зенон"},
-  {id:10,category:"Электрика",name:"Блок питания 12V 60W IP67",unit:"шт",price:950,supplier:"Зенон"},
-  {id:50,category:"Клейкие ленты",name:"3M VHB GPH110 1.1мм",unit:"м",price:185,supplier:"Зенон"},
-  {id:7,category:"Плёнка",name:"Виниловая плёнка самоклеящаяся",unit:"м²",price:650,supplier:"ВинилПро"},
-  {id:11,category:"Прочее",name:"Баннерная ткань 440г/м²",unit:"м²",price:480,supplier:"БаннерПро"},
-  {id:8,category:"Крепёж",name:"Дистанционный держатель 25мм",unit:"шт",price:45,supplier:"КрепМаркет"},
+  {id:20,category:"Листовой",name:"АКП GROSSBOND 3мм",unit:"м²",price:1450,supplier:""},
+  {id:3,category:"Листовой",name:"Акрил молочный 3мм",unit:"м²",price:2400,supplier:""},
+  {id:4,category:"Листовой",name:"Акрил прозрачный 3мм",unit:"м²",price:2200,supplier:""},
+  {id:12,category:"Листовой",name:"Акрил литой молочный 5мм",unit:"м²",price:3800,supplier:""},
+  {id:30,category:"Листовой",name:"Вспененный ПВХ ZENOPLAN 3мм",unit:"м²",price:680,supplier:""},
+  {id:5,category:"LED",name:"LED модуль Infinilite BASIC 12V",unit:"шт",price:22,supplier:""},
+  {id:40,category:"LED",name:"LED модуль Infinilite CLASSIC 12V",unit:"шт",price:28,supplier:""},
+  {id:6,category:"LED",name:"LED лента 60 диод/м 12V",unit:"м",price:320,supplier:""},
+  {id:43,category:"LED",name:"LED-неон гибкий Infinilite 12V",unit:"м",price:680,supplier:""},
+  {id:10,category:"Электрика",name:"Блок питания 12V 60W IP67",unit:"шт",price:950,supplier:""},
+  {id:50,category:"Клейкие ленты",name:"3M VHB GPH110 1.1мм",unit:"м",price:185,supplier:""},
+  {id:7,category:"Плёнка",name:"Виниловая плёнка самоклеящаяся",unit:"м²",price:650,supplier:""},
+  {id:11,category:"Прочее",name:"Баннерная ткань 440г/м²",unit:"м²",price:480,supplier:""},
+  {id:8,category:"Крепёж",name:"Дистанционный держатель 25мм",unit:"шт",price:45,supplier:""},
+  {id:60,category:"Листовой",name:"ПВХ 5 мм",unit:"м²",price:0,supplier:""},
+  {id:61,category:"Листовой",name:"ПВХ 8 мм",unit:"м²",price:0,supplier:""},
+  {id:62,category:"Листовой",name:"Поликарбонат прозрачный 3 мм",unit:"м²",price:0,supplier:""},
+  {id:63,category:"Листовой",name:"Поликарбонат прозрачный 5 мм",unit:"м²",price:0,supplier:""},
+  {id:64,category:"Листовой",name:"Поликарбонат прозрачный 6 мм",unit:"м²",price:0,supplier:""},
+  {id:65,category:"Листовой",name:"Акрил 6 мм",unit:"м²",price:0,supplier:""},
 ];
 
 // Норма времени хранится в минутах на единицу
@@ -110,16 +113,16 @@ const defaultNorms=[
 ];
 
 const defaultSignTypes=[
-  {id:1,name:"Объёмные буквы (световые)",color:"accent",description:"Прямое свечение: молочный акрил на лице, металлический борт, задник из ПВХ и LED-модули",
-    materials:[{matId:3,qty:1,note:"лицевая часть — молочный акрил",bind:"area"},{matId:9,qty:1,note:"боковины — расход листа вручную",bind:""},{matId:30,qty:1,note:"задняя стенка — ПВХ",bind:"area"},{matId:5,qty:50,note:"подсветка — количество модулей вручную",bind:""},{matId:10,qty:1,note:"блок питания — мощность подобрать по LED-нагрузке",bind:""}],
+  {id:1,name:"Объёмные буквы (световые)",color:"accent",description:"Прямое свечение: молочный акрил на лице, борт подобрать отдельно, задник из ПВХ и LED-модули",
+    materials:[{matId:3,qty:1,note:"лицевая часть — молочный акрил",bind:"area"},{matId:30,qty:1,note:"задняя стенка — ПВХ",bind:"area"},{matId:5,qty:50,note:"подсветка — количество модулей вручную",bind:""},{matId:10,qty:1,note:"блок питания — мощность подобрать по LED-нагрузке",bind:""}],
     norms:[{normId:4,qty:1},{normId:5,qty:1},{normId:11,qty:1}],
     plotterOps:[],fresas:[],useJA:false,jaDefaults:{board_height:60}},
-  {id:2,name:"Объёмные буквы (без подсветки)",color:"purple",description:"Металлические буквы без подсветки",
-    materials:[{matId:1,qty:1,note:"лицевая часть",bind:"area"},{matId:9,qty:1,note:"боковины"},{matId:8,qty:4,note:"крепёж"}],
+  {id:2,name:"Объёмные буквы (без подсветки)",color:"purple",description:"Буквы без подсветки. Лицо и борт подобрать отдельно: металлические листы удалены из справочника",
+    materials:[{matId:8,qty:4,note:"крепёж"}],
     norms:[{normId:3,qty:1},{normId:4,qty:1},{normId:6,qty:1}],
     plotterOps:[],fresas:[],useJA:false,jaDefaults:{board_height:60}},
-  {id:3,name:"Лайтбокс",color:"amber",description:"Световой короб: молочное акриловое лицо, алюминиевый корпус, задник из ПВХ, LED-модули",
-    materials:[{matId:2,qty:1,note:"корпус — расход листа вручную",bind:""},{matId:3,qty:1,note:"лицевая часть — молочный акрил",bind:"area"},{matId:30,qty:1,note:"задняя стенка — ПВХ",bind:"area"},{matId:5,qty:50,note:"подсветка — количество модулей вручную",bind:""},{matId:10,qty:1,note:"блок питания — мощность подобрать по LED-нагрузке",bind:""}],
+  {id:3,name:"Лайтбокс",color:"amber",description:"Световой короб: молочное акриловое лицо, корпус подобрать отдельно, задник из ПВХ, LED-модули",
+    materials:[{matId:3,qty:1,note:"лицевая часть — молочный акрил",bind:"area"},{matId:30,qty:1,note:"задняя стенка — ПВХ",bind:"area"},{matId:5,qty:50,note:"подсветка — количество модулей вручную",bind:""},{matId:10,qty:1,note:"блок питания — мощность подобрать по LED-нагрузке",bind:""}],
     norms:[{normId:8,qty:1},{normId:5,qty:1}],
     plotterOps:[{opId:"pl1",qty:1}],fresas:[],useJA:false,jaDefaults:{board_height:60}},
   {id:4,name:"Баннер",color:"green",description:"Баннер на ткани с люверсами",
@@ -158,7 +161,7 @@ const CC={"Листовой":"green","LED":"amber","Плёнка":"purple","Кр
 const uid=()=>String(Date.now()+Math.random());
 const fmt=n=>Math.round(n||0).toLocaleString("ru-RU");
 const fmt2=n=>(Math.round((n||0)*100)/100).toLocaleString("ru-RU",{minimumFractionDigits:2,maximumFractionDigits:2});
-const MAT_EX=[["Категория","Название","Единица","Цена","Поставщик"],["Листовой","Акрил молочный 3мм","м²","2400","Зенон"]].map(r=>r.join(";")).join("\n");
+const MAT_EX=[["Категория","Название","Единица","Цена","Поставщик"],["Листовой","Акрил молочный 3мм","м²","2400",""]].map(r=>r.join(";")).join("\n");
 const FR_EX=[["Группа","Материал","Тариф руб/пог.м"],["Акрил","Акрил 3–4 мм","19.58"]].map(r=>r.join(";")).join("\n");
 const dlCSV=(c,f)=>{const b=new Blob(["\uFEFF"+c],{type:"text/csv;charset=utf-8;"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=f;a.click();};
 const parseCSV=t=>t.trim().split(/\r?\n/).filter(Boolean).slice(1).map(l=>l.split(/[;,\t]/));
@@ -1081,7 +1084,7 @@ export default function App(){
     (n,k)=>(k==="minutes"||k==="cost")?Number(n.minutes):(k==="bind"?bindLabel(n.bind):(n[k]||""))
   );
 
-  const saveMat=()=>{if(!matForm.name||!matForm.price)return;if(editMatId){setMaterials(p=>p.map(m=>m.id===editMatId?{...m,...matForm,price:Number(matForm.price)}:m));setEditMatId(null);}else setMaterials(p=>[...p,{...matForm,id:uid(),price:Number(matForm.price)}]);setMatForm({category:CATS[0],name:"",unit:"м²",price:"",supplier:""});};
+  const saveMat=()=>{if(!matForm.name||matForm.price==="")return;if(editMatId){setMaterials(p=>p.map(m=>m.id===editMatId?{...m,...matForm,price:Number(matForm.price)}:m));setEditMatId(null);}else setMaterials(p=>[...p,{...matForm,id:uid(),price:Number(matForm.price)}]);setMatForm({category:CATS[0],name:"",unit:"м²",price:"",supplier:""});};
   const saveNorm=()=>{
     if(!normForm.operation||normForm.minutes==="")return;
     const data={...normForm,minutes:Number(normForm.minutes)};
@@ -1107,7 +1110,7 @@ export default function App(){
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",height:54}}>
             <div style={{display:"flex",alignItems:"center",gap:10}}>
               <div style={{width:28,height:28,borderRadius:8,background:T.accent,display:"flex",alignItems:"center",justifyContent:"center",fontSize:15}}>◈</div>
-              <span style={{fontSize:15,fontWeight:700,letterSpacing:-.3}}>SignCalc <small style={{fontSize:10,color:T.textSub}}>v1.4</small></span>
+              <span style={{fontSize:15,fontWeight:700,letterSpacing:-.3}}>SignCalc <small style={{fontSize:10,color:T.textSub}}>v1.5</small></span>
             </div>
             <div style={{display:"flex"}}>
               {TABS.map(t=>(

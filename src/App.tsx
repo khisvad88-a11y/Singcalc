@@ -493,7 +493,7 @@ function OrderEditor({specEquipment,order,signTypes,materials,norms,hourRate,fre
   const [newPositionName,setNewPositionName]=useState("");
 
   const updPos=(id,fn)=>setPositions(p=>p.map(x=>x.id===id?fn(x):x));
-  const addPos=st=>{const pos=buildPos(st,norms);setPositions(p=>[...p,{...pos,name:newPositionName.trim()||pos.name}]);setNewPositionName("");setShowModal(false);};
+  const addPos=st=>{const pos=buildPos(st,norms);setPositions(p=>[{...pos,name:newPositionName.trim()||pos.name,expanded:true},...p.map(existing=>({...existing,expanded:false}))]);setNewPositionName("");setShowModal(false);};
   const delPos=id=>setPositions(p=>p.filter(x=>x.id!==id));
   const toggleExp=id=>updPos(id,x=>({...x,expanded:!x.expanded}));
   const setField=(pid,field,v)=>updPos(pid,x=>({...x,[field]:v}));
@@ -696,6 +696,10 @@ function OrderEditor({specEquipment,order,signTypes,materials,norms,hourRate,fre
                       <MC label="Фреза ЧПУ" value={cost.fresaCost>0?`${fmt(cost.fresaCost)} ₽`:"—"} color={cost.fresaCost>0?T.amber:T.textMuted}/>
                       {pos.useJA&&<MC label="Жидкий акрил" value={cost.jaCost>0?`${fmt(cost.jaCost)} ₽`:"—"} color={cost.jaCost>0?T.amber:T.textMuted}/>}
                       <MC label={`Итого (×${pos.qty})`} value={`${fmt(cost.total)} ₽`} color={T.green}/>
+                    </div>
+                    <div style={{display:"flex",alignItems:"center",justifyContent:"flex-end",gap:10,flexWrap:"wrap"}}>
+                      <span style={{fontSize:11,color:T.textSub}}>Чтобы сохранить весь заказ, нажмите «Сохранить заказ».</span>
+                      <Btn onClick={()=>updPos(pos.id,x=>({...x,expanded:false}))} style={{height:32,padding:"0 14px",fontSize:12}}>Сохранить позицию</Btn>
                     </div>
                   </div>
                 )}
@@ -1186,7 +1190,7 @@ export default function App(){
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",height:54}}>
             <div style={{display:"flex",alignItems:"center",gap:10}}>
               <div style={{width:28,height:28,borderRadius:8,background:T.accent,display:"flex",alignItems:"center",justifyContent:"center",fontSize:15}}>◈</div>
-              <span style={{fontSize:15,fontWeight:700,letterSpacing:-.3}}>SignCalc <small style={{fontSize:10,color:T.textSub}}>v1.13</small></span>
+              <span style={{fontSize:15,fontWeight:700,letterSpacing:-.3}}>SignCalc <small style={{fontSize:10,color:T.textSub}}>v1.14</small></span>
             </div>
             <div style={{display:"flex"}}>
               {TABS.map(t=>(

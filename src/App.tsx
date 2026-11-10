@@ -67,14 +67,14 @@ const fresaMeters=(pos,f)=>f.formula?calcFormula(pos,f.formula):(Number(f.meters
 const formulaText=formula=>FORMULA_KEYS.filter(b=>Number(formula[b.key])).map(b=>`${formula[b.key]} × ${b.label.toLowerCase()}`).join(" + ")||"0";
 
 const defaultMaterials=[
-  {id:1,category:"Металл",name:"Нержавеющая сталь 1мм",unit:"м²",price:4200,supplier:"МеталлСервис"},
-  {id:2,category:"Металл",name:"Алюминий листовой 2мм",unit:"м²",price:3100,supplier:"АлюмТрейд"},
-  {id:9,category:"Металл",name:"Оцинкованная сталь 0.8мм",unit:"м²",price:1800,supplier:"МеталлСервис"},
-  {id:20,category:"Композит",name:"АКП GROSSBOND 3мм",unit:"м²",price:1450,supplier:"Зенон"},
-  {id:3,category:"Акрил",name:"Акрил ZENOCRYL молочный 3мм",unit:"м²",price:2400,supplier:"Зенон"},
-  {id:4,category:"Акрил",name:"Акрил ZENOCRYL прозрачный 3мм",unit:"м²",price:2200,supplier:"Зенон"},
-  {id:12,category:"Акрил",name:"Акрил литой молочный 5мм",unit:"м²",price:3800,supplier:"Зенон"},
-  {id:30,category:"ПВХ",name:"Вспененный ПВХ ZENOPLAN 3мм",unit:"м²",price:680,supplier:"Зенон"},
+  {id:1,category:"Листовой",name:"Нержавеющая сталь 1мм",unit:"м²",price:4200,supplier:"МеталлСервис"},
+  {id:2,category:"Листовой",name:"Алюминий листовой 2мм",unit:"м²",price:3100,supplier:"АлюмТрейд"},
+  {id:9,category:"Листовой",name:"Оцинкованная сталь 0.8мм",unit:"м²",price:1800,supplier:"МеталлСервис"},
+  {id:20,category:"Листовой",name:"АКП GROSSBOND 3мм",unit:"м²",price:1450,supplier:"Зенон"},
+  {id:3,category:"Листовой",name:"Акрил ZENOCRYL молочный 3мм",unit:"м²",price:2400,supplier:"Зенон"},
+  {id:4,category:"Листовой",name:"Акрил ZENOCRYL прозрачный 3мм",unit:"м²",price:2200,supplier:"Зенон"},
+  {id:12,category:"Листовой",name:"Акрил литой молочный 5мм",unit:"м²",price:3800,supplier:"Зенон"},
+  {id:30,category:"Листовой",name:"Вспененный ПВХ ZENOPLAN 3мм",unit:"м²",price:680,supplier:"Зенон"},
   {id:5,category:"LED",name:"LED модуль Infinilite BASIC 12V",unit:"шт",price:22,supplier:"Зенон"},
   {id:40,category:"LED",name:"LED модуль Infinilite CLASSIC 12V",unit:"шт",price:28,supplier:"Зенон"},
   {id:6,category:"LED",name:"LED лента 60 диод/м 12V",unit:"м",price:320,supplier:"Зенон"},
@@ -145,19 +145,20 @@ const defaultSignTypes=[
     useJA:false,jaDefaults:{board_height:60}},
 ];
 
-const CATS=["Металл","Композит","Акрил","ПВХ","LED","Электрика","Клейкие ленты","Плёнка","Крепёж","Прочее"];
+const normalizeMaterialCategory=category=>["металл","пвх","композит","акрил","пэт"].includes((category||"").trim().toLowerCase())?"Листовой":(category||"Прочее").trim();
+const CATS=["Листовой","LED","Электрика","Клейкие ленты","Плёнка","Крепёж","Прочее"];
 const TYPE_COLORS=["accent","green","amber","purple"];
 const SPETSTEKHNIKA=[{key:"lift",label:"Автовышка",icon:"🚒",rate:3500,minHours:4},{key:"crane",label:"Кран",icon:"🏗",rate:6000,minHours:4},{key:"truck",label:"Самогруз",icon:"🚛",rate:2500,minHours:4}];
 const billableHours=(hours,minHours)=>Math.max(Number(minHours)||0.5,Number(hours)||0);
 
 const TABS=[{id:0,label:"Заказы",icon:"📋"},{id:1,label:"Типы вывесок",icon:"◈"},{id:2,label:"Материалы",icon:"⊞"},{id:3,label:"Нормативы",icon:"⏱"},{id:4,label:"Станки",icon:"⚙"},{id:5,label:"История",icon:"◷"}];
 const CM={accent:{dot:T.accent,dim:T.accentDim,text:T.accent},green:{dot:T.green,dim:T.greenDim,text:T.green},amber:{dot:T.amber,dim:T.amberDim,text:T.amber},purple:{dot:T.purple,dim:T.purpleDim,text:T.purple}};
-const CC={"Металл":"accent","Акрил":"green","LED":"amber","Плёнка":"purple","Крепёж":"accent","Прочее":"purple","Производство":"accent","Монтаж":"green","Композит":"accent","ПВХ":"green","Электрика":"amber","Клейкие ленты":"green"};
+const CC={"Листовой":"green","LED":"amber","Плёнка":"purple","Крепёж":"accent","Прочее":"purple","Производство":"accent","Монтаж":"green","Электрика":"amber","Клейкие ленты":"green"};
 
 const uid=()=>String(Date.now()+Math.random());
 const fmt=n=>Math.round(n||0).toLocaleString("ru-RU");
 const fmt2=n=>(Math.round((n||0)*100)/100).toLocaleString("ru-RU",{minimumFractionDigits:2,maximumFractionDigits:2});
-const MAT_EX=[["Категория","Название","Единица","Цена","Поставщик"],["Акрил","Акрил молочный 3мм","м²","2400","Зенон"]].map(r=>r.join(";")).join("\n");
+const MAT_EX=[["Категория","Название","Единица","Цена","Поставщик"],["Листовой","Акрил молочный 3мм","м²","2400","Зенон"]].map(r=>r.join(";")).join("\n");
 const FR_EX=[["Группа","Материал","Тариф руб/пог.м"],["Акрил","Акрил 3–4 мм","19.58"]].map(r=>r.join(";")).join("\n");
 const dlCSV=(c,f)=>{const b=new Blob(["\uFEFF"+c],{type:"text/csv;charset=utf-8;"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=f;a.click();};
 const parseCSV=t=>t.trim().split(/\r?\n/).filter(Boolean).slice(1).map(l=>l.split(/[;,\t]/));
@@ -1105,7 +1106,7 @@ export default function App(){
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",height:54}}>
             <div style={{display:"flex",alignItems:"center",gap:10}}>
               <div style={{width:28,height:28,borderRadius:8,background:T.accent,display:"flex",alignItems:"center",justifyContent:"center",fontSize:15}}>◈</div>
-              <span style={{fontSize:15,fontWeight:700,letterSpacing:-.3}}>SignCalc <small style={{fontSize:10,color:T.textSub}}>v1.2</small></span>
+              <span style={{fontSize:15,fontWeight:700,letterSpacing:-.3}}>SignCalc <small style={{fontSize:10,color:T.textSub}}>v1.3</small></span>
             </div>
             <div style={{display:"flex"}}>
               {TABS.map(t=>(
@@ -1224,7 +1225,7 @@ export default function App(){
               <Card>
                 <CH title={`База материалов (${materials.length})`} action={
                   <div style={{display:"flex",gap:8}}>
-                    <ImpBtn label="Импорт CSV" onImport={text=>{const rows=parseCSV(text);const imp=rows.map(r=>({id:uid(),category:r[0]?.trim()||"Прочее",name:r[1]?.trim()||"",unit:r[2]?.trim()||"шт",price:Number(r[3]?.replace(",","."))||0,supplier:r[4]?.trim()||""})).filter(r=>r.name);if(imp.length)setMaterials(p=>[...p,...imp]);}}/>
+                    <ImpBtn label="Импорт CSV" onImport={text=>{const rows=parseCSV(text);const imp=rows.map(r=>({id:uid(),category:normalizeMaterialCategory(r[0]),name:r[1]?.trim()||"",unit:r[2]?.trim()||"шт",price:Number(r[3]?.replace(",","."))||0,supplier:r[4]?.trim()||""})).filter(r=>r.name);if(imp.length)setMaterials(p=>[...p,...imp]);}}/>
                     <button className="sec" onClick={()=>{const rows=[["Категория","Название","Единица","Цена","Поставщик"],...materials.map(m=>[m.category,m.name,m.unit,m.price,m.supplier])];dlCSV(rows.map(r=>r.join(";")).join("\n"),"materials.csv");}} style={{height:32,padding:"0 12px",borderRadius:8,border:`1px solid ${T.border}`,background:"none",color:T.textSub,fontSize:12}}>⬇ Экспорт</button>
                     <button className="sec" onClick={()=>dlCSV(MAT_EX,"materials_template.csv")} style={{height:32,padding:"0 12px",borderRadius:8,border:`1px solid ${T.border}`,background:"none",color:T.textSub,fontSize:12}}>📄 Шаблон</button>
                   </div>

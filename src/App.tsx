@@ -1169,6 +1169,9 @@ export default function App(){
   const [editingOrder,setEditingOrder]=useState(null);
   const [viewingOrder,setViewingOrder]=useState(null);
   const [matForm,setMatForm]=useState({category:CATS[0],name:"",unit:"м²",price:"",supplier:""});
+  const [newMaterialCategory,setNewMaterialCategory]=useState("");
+  const [customMaterialCategories,setCustomMaterialCategories]=useState(()=>{try{const saved=JSON.parse(localStorage.getItem("signcalc.materialCategories"));return Array.isArray(saved)?saved.filter(x=>typeof x==="string"&&x.trim()).map(x=>x.trim()):[];}catch{return [];}});
+  useEffect(()=>{try{localStorage.setItem("signcalc.materialCategories",JSON.stringify(customMaterialCategories));}catch{}},[customMaterialCategories]);
   const [editMatId,setEditMatId]=useState(null);
   const [normForm,setNormForm]=useState(EMPTY_NORM);
   const [editNormId,setEditNormId]=useState(null);
@@ -1185,6 +1188,7 @@ export default function App(){
   const [matQ,setMatQ]=useState("");
   const [matSort,setMatSort]=useState({key:"",dir:"asc"});
   const matCats=[...new Set(materials.map(m=>m.category))];
+  const materialCategoryOptions=[...new Set([...CATS,...customMaterialCategories,...matCats])];
   const matCounts=materials.reduce((a,m)=>{a[m.category]=(a[m.category]||0)+1;return a;},{__all:materials.length});
   const matRows=sortRows(
     materials.filter(m=>(!matCat||m.category===matCat)&&(!matQ||(m.name+" "+m.supplier).toLowerCase().includes(matQ.toLowerCase()))),
@@ -1205,7 +1209,16 @@ export default function App(){
     (n,k)=>(k==="minutes"||k==="cost")?Number(n.minutes):(k==="bind"?bindLabel(n.bind,binds):(n[k]||""))
   );
 
-  const saveMat=()=>{if(!matForm.name||matForm.price==="")return;if(editMatId){setMaterials(p=>p.map(m=>m.id===editMatId?{...m,...matForm,price:Number(matForm.price)}:m));setEditMatId(null);}else setMaterials(p=>[...p,{...matForm,id:uid(),price:Number(matForm.price)}]);setMatForm({category:CATS[0],name:"",unit:"м²",price:"",supplier:""});};
+  const saveMat=()=>{
+    if(!matForm.name.trim()||matForm.price==="")return;
+    const raw=matForm.category==="__new_category__"?newMaterialCategory.trim():matForm.category;
+    if(!raw)return;
+    const category=materialCategoryOptions.find(c=>c.toLocaleLowerCase("ru-RU")===raw.toLocaleLowerCase("ru-RU"))||raw;
+    const data={...matForm,name:matForm.name.trim(),category,price:Number(matForm.price)};
+    if(editMatId){setMaterials(p=>p.map(m=>m.id===editMatId?{...m,...data}:m));setEditMatId(null);}else setMaterials(p=>[...p,{...data,id:uid()}]);
+    if(!CATS.includes(category))setCustomMaterialCategories(p=>p.some(c=>c.toLocaleLowerCase("ru-RU")===category.toLocaleLowerCase("ru-RU"))?p:[...p,category]);
+    setNewMaterialCategory("");setMatForm({category:CATS[0],name:"",unit:"м²",price:"",supplier:""});
+  };
   const saveNorm=()=>{
     if(!normForm.operation||normForm.minutes==="")return;
     const data={...normForm,minutes:Number(normForm.minutes)};
@@ -1231,7 +1244,7 @@ export default function App(){
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",height:54}}>
             <div style={{display:"flex",alignItems:"center",gap:10}}>
               <div style={{width:28,height:28,borderRadius:8,background:T.accent,display:"flex",alignItems:"center",justifyContent:"center",fontSize:15}}>◈</div>
-              <span style={{fontSize:15,fontWeight:700,letterSpacing:-.3}}>SignCalc <small style={{fontSize:10,color:T.textSub}}>v1.18</small></span>
+              <span style={{fontSize:15,fontWeight:700,letterSpacing:-.3}}>SignCalc <small style={{fontSize:10,color:T.textSub}}>v1.19</small></span>
             </div>
             <div style={{display:"flex"}}>
               {TABS.map(t=>(
@@ -1382,7 +1395,8 @@ export default function App(){
               <Card>
                 <CH title={editMatId?"Редактировать":"Добавить материал"}/>
                 <div style={{padding:"16px 18px",display:"grid",gridTemplateColumns:"1fr 1fr 1fr 1fr",gap:14}}>
-                  <Sel label="Категория" value={matForm.category} onChange={v=>setMatForm(p=>({...p,category:v}))} options={CATS}/>
+                  <Sel label="Категория" value={matForm.category} onChange={v=>{setMatForm(p=>({...p,category:v}));setNewMaterialCategory("");}} options={[...materialCategoryOptions.map(c=>({value:c,label:c})),{value:"__new_category__",label:"+ Новая категория"}]}/>
+                  {matForm.category==="__new_category__"&&<Inp label="Название новой категории" value={newMaterialCategory} onChange={setNewMaterialCategory} placeholder="Введите категорию"/>}
                   <Inp label="Название" value={matForm.name} onChange={v=>setMatForm(p=>({...p,name:v}))} span={2}/>
                   <Inp label="Цена ₽" value={matForm.price} onChange={v=>setMatForm(p=>({...p,price:v}))} type="number" min="0"/>
                   <Inp label="Единица" value={matForm.unit} onChange={v=>setMatForm(p=>({...p,unit:v}))}/>

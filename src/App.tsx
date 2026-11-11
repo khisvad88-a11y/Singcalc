@@ -1,5 +1,6 @@
 
 import { useState, useRef, useEffect, createContext, useContext } from "react";
+import { DEFAULT_JA_CONFIG, BOARD_HEIGHTS, calcJA, jaFormulaRows } from "./liquid-acrylic.js";
 
 const T={bg0:"#0F1117",bg1:"#181C25",bg2:"#1E2332",bg3:"#252A3A",border:"#2C3348",borderLight:"#353D56",text:"#E8EAF0",textSub:"#7C85A0",textMuted:"#4A5268",accent:"#4F7EF7",accentDim:"#1E2D5A",accentHover:"#6B95FF",green:"#2ECC8F",greenDim:"#0D3526",amber:"#F5A623",amberDim:"#3A2800",red:"#E05C5C",redDim:"#3A1515",purple:"#9B7FF5",purpleDim:"#261E48"};
 const css=`*{box-sizing:border-box;margin:0;padding:0}body{background:${T.bg0};color:${T.text};font-family:-apple-system,BlinkMacSystemFont,'Inter',sans-serif}input,select{outline:none;font-family:inherit}input:focus,select:focus{border-color:${T.accent}!important;box-shadow:0 0 0 3px ${T.accentDim}}button{font-family:inherit;cursor:pointer}::-webkit-scrollbar{width:4px;height:4px}::-webkit-scrollbar-track{background:${T.bg1}}::-webkit-scrollbar-thumb{background:${T.border};border-radius:4px}.hov:hover{background:${T.bg3}!important}.pri:hover{background:${T.accentHover}!important}.sec:hover{border-color:${T.borderLight}!important;background:${T.bg3}!important}.del:hover{background:${T.redDim}!important;color:${T.red}!important}.tab-b:hover{color:${T.text}!important}`;
@@ -507,35 +508,6 @@ const CatChips=({cats,value,onChange,counts})=>(
 );
 
 // ── Жидкий акрил: конфиг и расчёт ────────────────────────────────────────────
-const DEFAULT_JA_CONFIG={
-  price_board:120,
-  price_machine:150,
-  price_backing:1665.43,
-  price_operator:400,
-  operator_norm:0.5555,
-  density_acrylic:1500,
-  acrylic_price_coeff:13.333333333333334,
-  acrylic_thickness:4,
-  backing_calc_mode:"area",
-  operator_norm_mode:"per_letter",
-};
-const BOARD_HEIGHTS=[40,60,80,100];
-
-function calcJA(params,cfg){
-  const {area,board_height,letters_count,perimeter}=params;
-  const price_acrylic=2*board_height*cfg.acrylic_price_coeff;
-  const acrylic_consumption=area*(cfg.acrylic_thickness/1000)*cfg.density_acrylic;
-  const cost_acrylic=acrylic_consumption*price_acrylic;
-  const cost_board=perimeter*cfg.price_board;
-  const cost_machine=perimeter*cfg.price_machine;
-  const subtotal_acrilight=cost_acrylic+cost_board+cost_machine;
-  const cost_backing=cfg.backing_calc_mode==="area"?area*cfg.price_backing:perimeter*cfg.price_backing;
-  const operator_time=cfg.operator_norm_mode==="per_letter"?letters_count*cfg.operator_norm:perimeter*cfg.operator_norm;
-  const cost_operator=operator_time*cfg.price_operator;
-  const total=subtotal_acrilight+cost_backing+cost_operator;
-  return {price_acrylic,acrylic_consumption,cost_acrylic,cost_board,cost_machine,subtotal_acrilight,cost_backing,operator_time,cost_operator,total};
-}
-
 // ── Позиции заказа ───────────────────────────────────────────────────────────
 const isAreaKey=note=>["лицевая","задняя","основа"].some(k=>(note||"").toLowerCase().includes(k));
 
@@ -574,7 +546,7 @@ const calcPos=(pos,materials,norms,hourRate,fresaPL,plotterOpsList,jaCfg)=>{
     const p=Number(pos.perimeter)||0;
     const l=Number(pos.letters)||0;
     const b=Number((pos.ja||{}).board_height)||60;
-    if(a>0&&p>0&&l>0){
+    if(a>0&&p>0&&(jaCfg.operator_norm_mode==="per_meter"||l>0)){
       jaRes=calcJA({area:a,board_height:b,letters_count:l,perimeter:p},jaCfg);
       jaCost=jaRes.total;
     }
@@ -656,13 +628,13 @@ function PosStanki({pos,fresaPL,plotterOpsList,updPos}){
 }
 
 // ── Жидкий акрил внутри позиции ──────────────────────────────────────────────
-function PosJA({pos,cost,updPos}){
+function PosJA({pos,cost,updPos,cfg}){
   const ja=pos.ja||{};
   const bh=Number(ja.board_height)||60;
   const missing=[];
   if(!(Number(pos.area)>0))missing.push("площадь");
   if(!(Number(pos.perimeter)>0))missing.push("периметр");
-  if(!(Number(pos.letters)>0))missing.push("кол-во букв");
+  if(cfg.operator_norm_mode!=="per_meter"&&!(Number(pos.letters)>0))missing.push("кол-во букв");
   const res=cost.jaRes;
   const Row=({label,value,unit,bold,color})=>(
     <div style={{display:"flex",justifyContent:"space-between",padding:"5px 0",borderBottom:`1px solid ${T.border}`}}>
@@ -942,7 +914,7 @@ function OrderEditor({employees,specEquipment,order,signTypes,materials,norms,ho
                       <PosStanki pos={pos} fresaPL={fresaPL} plotterOpsList={plotterOpsList} updPos={fn=>updPos(pos.id,fn)}/>
                     </div>
 
-                    <PosJA pos={pos} cost={cost} updPos={fn=>updPos(pos.id,fn)}/>
+                    <PosJA cfg={jaCfg} pos={pos} cost={cost} updPos={fn=>updPos(pos.id,fn)}/>
 
                     <PositionWork pos={pos} employees={employees} norms={norms} hourRate={hourRate} updPos={updPos}/>
 
@@ -1101,51 +1073,40 @@ function LiquidAcrylicModule({cfg,setCfg}){
   const [boardH,setBoardH]=useState(60);
   const [letters,setLetters]=useState("");
   const [perimeter,setPerimeter]=useState("");
-  const [showCfg,setShowCfg]=useState(false);
-  const [result,setResult]=useState(null);
-  const [error,setError]=useState("");
+  const [showCfg,setShowCfg]=useState(true);
+  const [attempted,setAttempted]=useState(false);
+  const params={area:Number(area)||0,board_height:Number(boardH)||60,letters_count:Number(letters)||0,perimeter:Number(perimeter)||0};
+  const inputError=!(Number(area)>0)?"Введите площадь заливки (м²)":!(Number(perimeter)>0)?"Введите периметр всех элементов (м.п.)":cfg.operator_norm_mode==="per_letter"&&!(Number(letters)>0)?"Введите количество букв":"";
+  const result=inputError?null:calcJA(params,cfg);
+  const error=attempted?inputError:"";
+  const formulas=jaFormulaRows(params,cfg);
 
-  const updCfg=(k,v)=>setCfg(p=>({...p,[k]:v}));
-
-  const calculate=()=>{
-    setError("");
-    const a=Number(area),b=Number(boardH),l=Number(letters),p=Number(perimeter);
-    if(!a||a<=0)return setError("Введите площадь заливки (м²)");
-    if(!l||l<=0)return setError("Введите количество букв");
-    if(!p||p<=0)return setError("Введите периметр всех элементов (м.п.)");
-    if(!BOARD_HEIGHTS.includes(b))return setError("Высота борта: 40, 60, 80 или 100 мм");
-    setResult(calcJA({area:a,board_height:b,letters_count:l,perimeter:p},cfg));
-  };
-
-  const Row=({label,value,unit,color,bold})=>(
-    <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"7px 0",borderBottom:`1px solid ${T.border}`}}>
-      <span style={{fontSize:13,color:bold?T.text:T.textSub}}>{label}</span>
-      <span style={{fontSize:13,fontWeight:bold?700:500,color:color||(bold?T.green:T.text)}}>{value} <span style={{fontSize:11,color:T.textMuted}}>{unit}</span></span>
-    </div>
-  );
+  const updCfg=(k,v)=>setCfg(p=>({...p,[k]:typeof v==="number"?Math.max(0,Number.isFinite(v)?v:0):v}));
+  const calculate=()=>setAttempted(true);
 
   return(
     <Card>
       <CH title="◉ Жидкий акрил" action={
-        <button className="sec" onClick={()=>setShowCfg(p=>!p)} style={{height:30,padding:"0 12px",borderRadius:8,border:`1px solid ${T.border}`,background:showCfg?T.bg3:"none",color:T.textSub,fontSize:12}}>{showCfg?"Скрыть настройки ▲":"Цены и нормы ▼"}</button>
+        <button className="sec" onClick={()=>setShowCfg(p=>!p)} style={{height:30,padding:"0 12px",borderRadius:8,border:`1px solid ${T.border}`,background:showCfg?T.bg3:"none",color:T.textSub,fontSize:12}}>{showCfg?"Скрыть настройки ▲":"Настроить коэффициенты ▼"}</button>
       }/>
       <div style={{padding:"16px 18px",display:"flex",flexDirection:"column",gap:16}}>
         <div style={{fontSize:12,color:T.textMuted,padding:"10px 14px",background:T.bg2,borderRadius:10,border:`1px solid ${T.border}`}}>
-          Цены и нормы отсюда используются и в расчёте ЖА внутри позиций заказа. Включить ЖА в позиции можно через тип вывески «Буквы ЖА» или кнопкой «Добавить расчёт ЖА».
+          Цены и нормы отсюда используются и в расчёте ЖА внутри позиций заказа. Включить ЖА в позиции можно через тип вывески «Объемные буквы (ЖА)» или кнопкой «Добавить расчёт ЖА».
         </div>
 
         {showCfg&&(
           <div style={{background:T.bg2,borderRadius:10,border:`1px solid ${T.border}`,padding:"14px 16px",display:"flex",flexDirection:"column",gap:12}}>
-            <div style={{fontSize:12,fontWeight:600,color:T.textSub}}>Цены и нормы (меняются редко)</div>
-            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:12}}>
+            <div style={{fontSize:12,fontWeight:600,color:T.textSub}}>Коэффициенты, тарифы и нормы</div>
+            <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))",gap:12}}>
               <Inp label="Цена борта, ₽/м.п." value={cfg.price_board} onChange={v=>updCfg("price_board",Number(v))} type="number" min="0"/>
               <Inp label="Цена станка, ₽/м.п." value={cfg.price_machine} onChange={v=>updCfg("price_machine",Number(v))} type="number" min="0"/>
-              <Inp label="Цена задника" value={cfg.price_backing} onChange={v=>updCfg("price_backing",Number(v))} type="number" min="0"/>
+              <Inp label={`Цена задника, ₽/${cfg.backing_calc_mode==="area"?"м²":"м.п."}`} value={cfg.price_backing} onChange={v=>updCfg("price_backing",Number(v))} type="number" min="0"/>
               <Inp label="Цена оператора, ₽/ч" value={cfg.price_operator} onChange={v=>updCfg("price_operator",Number(v))} type="number" min="0"/>
-              <Inp label="Норма оператора, ч" value={cfg.operator_norm} onChange={v=>updCfg("operator_norm",Number(v))} type="number" min="0" step="0.01"/>
+              <Inp label={`Норма оператора, ${cfg.operator_norm_mode==="per_letter"?"ч/букву":"ч/м.п."}`} value={cfg.operator_norm} onChange={v=>updCfg("operator_norm",Number(v))} type="number" min="0" step="0.0001"/>
               <Inp label="Толщина акрила, мм" value={cfg.acrylic_thickness} onChange={v=>updCfg("acrylic_thickness",Number(v))} type="number" min="1"/>
               <Inp label="Плотность акрила, кг/м³" value={cfg.density_acrylic} onChange={v=>updCfg("density_acrylic",Number(v))} type="number" min="0"/>
-              <Inp label="Коэф. цены акрила" value={cfg.acrylic_price_coeff} onChange={v=>updCfg("acrylic_price_coeff",Number(v))} type="number" min="0" step="0.0001"/>
+              <Inp label="Множитель цены акрила" value={cfg.acrylic_price_multiplier??2} onChange={v=>updCfg("acrylic_price_multiplier",Number(v))} type="number" min="0" step="0.01"/>
+              <Inp label="Коэф. цены акрила, ₽/(кг·мм)" value={cfg.acrylic_price_coeff} onChange={v=>updCfg("acrylic_price_coeff",Number(v))} type="number" min="0" step="0.0001"/>
             </div>
             <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}}>
               <F label="Расчёт задника">
@@ -1177,7 +1138,7 @@ function LiquidAcrylicModule({cfg,setCfg}){
                   <button key={h} onClick={()=>setBoardH(h)} style={{flex:1,height:38,borderRadius:8,border:`1px solid ${boardH===h?T.accent:T.border}`,background:boardH===h?T.accentDim:T.bg2,color:boardH===h?T.accent:T.textSub,fontSize:13,fontWeight:boardH===h?700:400}}>{h}</button>
                 ))}
               </div>
-              <div style={{fontSize:10,color:T.textMuted,marginTop:3}}>мм · цена акрила: {fmt2(2*boardH*cfg.acrylic_price_coeff)} ₽/кг</div>
+              <div style={{fontSize:10,color:T.textMuted,marginTop:3}}>мм · цена акрила: {fmt2(calcJA(params,cfg).price_acrylic)} ₽/кг</div>
             </F>
             <Inp label="Кол-во букв" value={letters} onChange={setLetters} type="number" min="1" suffix="шт" placeholder="6"/>
             <Inp label="Периметр элементов" value={perimeter} onChange={setPerimeter} type="number" min="0" step="0.01" suffix="м.п." placeholder="8"/>
@@ -1186,32 +1147,19 @@ function LiquidAcrylicModule({cfg,setCfg}){
 
         {error&&<div style={{padding:"10px 14px",borderRadius:8,background:T.redDim,border:`1px solid ${T.red}`,fontSize:13,color:T.red}}>{error}</div>}
 
-        <Btn onClick={calculate} style={{height:42,fontSize:14}}>Рассчитать →</Btn>
+        <div style={{fontSize:11,color:T.textSub}}>Результат пересчитывается автоматически. Те же коэффициенты используются в позициях заказа. Настройки действуют до перезагрузки страницы.</div>
+        <Btn onClick={calculate} style={{height:34,fontSize:12}}>Проверить параметры</Btn>
 
-        {result&&(
-          <div style={{background:T.bg2,borderRadius:10,border:`1px solid ${T.border}`,padding:"14px 16px"}}>
-            <div style={{fontSize:13,fontWeight:600,marginBottom:12}}>Результат расчёта</div>
-            <div style={{marginBottom:12}}>
-              <div style={{fontSize:11,color:T.textMuted,textTransform:"uppercase",letterSpacing:.8,fontWeight:600,marginBottom:6}}>Акрилайт</div>
-              <Row label={`Цена акрила (борт ${boardH} мм)`} value={fmt2(result.price_acrylic)} unit="₽/кг"/>
-              <Row label="Расход акрила" value={fmt2(result.acrylic_consumption)} unit="кг"/>
-              <Row label="Стоимость акрила" value={fmt2(result.cost_acrylic)} unit="₽"/>
-              <Row label={`Борт (${perimeter} м.п. × ${cfg.price_board} ₽)`} value={fmt2(result.cost_board)} unit="₽"/>
-              <Row label={`Станок (${perimeter} м.п. × ${cfg.price_machine} ₽)`} value={fmt2(result.cost_machine)} unit="₽"/>
-              <Row label="Подытог Акрилайт" value={fmt2(result.subtotal_acrilight)} unit="₽" bold color={T.accent}/>
-            </div>
-            <div style={{marginBottom:12}}>
-              <div style={{fontSize:11,color:T.textMuted,textTransform:"uppercase",letterSpacing:.8,fontWeight:600,marginBottom:6}}>Задник и оператор</div>
-              <Row label="Стоимость задника" value={fmt2(result.cost_backing)} unit="₽"/>
-              <Row label="Время оператора" value={fmtDur(result.operator_time*60)} unit=""/>
-              <Row label={`Стоимость оператора (× ${cfg.price_operator} ₽/ч)`} value={fmt2(result.cost_operator)} unit="₽"/>
-            </div>
-            <div style={{borderTop:`1px solid ${T.border}`,paddingTop:10,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
-              <span style={{fontSize:15,fontWeight:700}}>ИТОГО</span>
-              <span style={{fontSize:22,fontWeight:700,color:T.green}}>{fmt2(result.total)} ₽</span>
-            </div>
-          </div>
-        )}
+        <div style={{background:T.bg2,borderRadius:10,border:`1px solid ${T.border}`,padding:"12px 14px"}}>
+          <div style={{fontSize:13,fontWeight:600,marginBottom:8}}>Формулы и подстановка значений</div>
+          <div style={{fontSize:11,color:T.textSub,lineHeight:1.6,marginBottom:10}}>S — площадь заливки (м²); P — общий периметр (м); N — количество букв; H — высота борта (мм). 1000 переводит толщину из мм в м. Итог — себестоимость ЖА на одно изделие, до рентабельности.</div>
+          {formulas.map((row,i)=><div key={row.label} style={{padding:"8px 0",borderTop:`1px solid ${T.border}`,display:"flex",alignItems:"center",justifyContent:"space-between",gap:12}}>
+            <div style={{minWidth:0}}><div style={{fontSize:12,fontWeight:600,color:i===9?T.green:T.text}}>{row.label}</div><div style={{fontSize:11,color:T.textSub,lineHeight:1.5,overflowWrap:"anywhere"}}>{row.formula}</div><div style={{fontSize:12,color:T.text,lineHeight:1.5,overflowWrap:"anywhere"}}>{result?row.numbers:""}</div></div>
+            <div style={{fontSize:i===9?19:13,fontWeight:700,color:i===9?T.green:T.accent,whiteSpace:"nowrap"}}>{result?`${fmt2(row.value)} ${row.unit}`:"—"}</div>
+          </div>)}
+          {!result&&<div style={{fontSize:12,color:T.amber,marginTop:10}}>Заполните параметры быстрого расчёта, чтобы увидеть подставленные числа и результат каждой формулы.</div>}
+          <div style={{fontSize:10,color:T.textMuted,marginTop:8}}>Показанные значения округлены; расчёт использует полную точность.</div>
+        </div>
       </div>
     </Card>
   );
@@ -1473,7 +1421,7 @@ export default function App(){
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",height:54}}>
             <div style={{display:"flex",alignItems:"center",gap:10}}>
               <div style={{width:28,height:28,borderRadius:8,background:T.accent,display:"flex",alignItems:"center",justifyContent:"center",fontSize:15}}>◈</div>
-              <span style={{fontSize:15,fontWeight:700,letterSpacing:-.3}}>SignCalc <small style={{fontSize:10,color:T.textSub}}>v1.21</small></span>
+              <span style={{fontSize:15,fontWeight:700,letterSpacing:-.3}}>SignCalc <small style={{fontSize:10,color:T.textSub}}>v1.22</small></span>
             </div>
             <div style={{display:"flex"}}>
               {TABS.map(t=>(

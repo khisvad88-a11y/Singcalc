@@ -1,6 +1,7 @@
 
 import { useState, useRef, useEffect, createContext, useContext } from "react";
 import { DEFAULT_JA_CONFIG, BOARD_HEIGHTS, calcJA, jaFormulaRows } from "./liquid-acrylic.js";
+import { isFilmMaterial, materialTitle, aggregateMaterials } from "./materials.js";
 
 const T={bg0:"#0F1117",bg1:"#181C25",bg2:"#1E2332",bg3:"#252A3A",border:"#2C3348",borderLight:"#353D56",text:"#E8EAF0",textSub:"#7C85A0",textMuted:"#4A5268",accent:"#4F7EF7",accentDim:"#1E2D5A",accentHover:"#6B95FF",green:"#2ECC8F",greenDim:"#0D3526",amber:"#F5A623",amberDim:"#3A2800",red:"#E05C5C",redDim:"#3A1515",purple:"#9B7FF5",purpleDim:"#261E48"};
 const css=`*{box-sizing:border-box;margin:0;padding:0}body{background:${T.bg0};color:${T.text};font-family:-apple-system,BlinkMacSystemFont,'Inter',sans-serif}input,select{outline:none;font-family:inherit}input:focus,select:focus{border-color:${T.accent}!important;box-shadow:0 0 0 3px ${T.accentDim}}button{font-family:inherit;cursor:pointer}::-webkit-scrollbar{width:4px;height:4px}::-webkit-scrollbar-track{background:${T.bg1}}::-webkit-scrollbar-thumb{background:${T.border};border-radius:4px}.hov:hover{background:${T.bg3}!important}.pri:hover{background:${T.accentHover}!important}.sec:hover{border-color:${T.borderLight}!important;background:${T.bg3}!important}.del:hover{background:${T.redDim}!important;color:${T.red}!important}.tab-b:hover{color:${T.text}!important}`;
@@ -320,6 +321,10 @@ const defaultMaterials=[
   {id:70,category:"Профильная труба",name:"Труба профильная стальная 25×25×1 мм",unit:"м",price:0,supplier:""},
   {id:71,category:"Профильная труба",name:"Труба профильная алюминиевая 25×25×1 мм",unit:"м",price:0,supplier:""},
   {id:72,category:"Прочее",name:"Алюминиевый борт для объёмных букв",unit:"м",price:0,supplier:""},
+  {id:80,category:"Плёнка",name:"Oracal 641",unit:"м²",price:0,supplier:"",color:""},
+  {id:81,category:"Плёнка",name:"Oracal 8500",unit:"м²",price:0,supplier:"",color:""},
+  {id:82,category:"Плёнка",name:"Плёнка для печати Китай",unit:"м²",price:0,supplier:"",color:""},
+  {id:83,category:"Плёнка",name:"Плёнка для печати Orajet",unit:"м²",price:0,supplier:"",color:""},
 ];
 
 // Норма времени хранится в минутах на единицу
@@ -419,7 +424,7 @@ const CC={"Листовой":"green","Профильная труба":"purple",
 const uid=()=>String(Date.now()+Math.random());
 const fmt=n=>Math.round(n||0).toLocaleString("ru-RU");
 const fmt2=n=>(Math.round((n||0)*100)/100).toLocaleString("ru-RU",{minimumFractionDigits:2,maximumFractionDigits:2});
-const MAT_EX=[["Категория","Название","Единица","Цена","Поставщик"],["Листовой","Акрил молочный 3мм","м²","2400",""]].map(r=>r.join(";")).join("\n");
+const MAT_EX=[["Категория","Название","Единица","Цена","Поставщик","Цвет"],["Листовой","Акрил молочный 3мм","м²","2400","",""]].map(r=>r.join(";")).join("\n");
 const FR_EX=[["Группа","Материал","Тариф руб/ед.","Единица"],["Фреза ЧПУ · Резка","Оргстекло 1–5 мм","28","м"]].map(r=>r.join(";")).join("\n");
 const dlCSV=(c,f)=>{const b=new Blob(["\uFEFF"+c],{type:"text/csv;charset=utf-8;"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=f;a.click();};
 const parseCSV=t=>t.trim().split(/\r?\n/).filter(Boolean).slice(1).map(l=>l.split(/[;,\t]/));
@@ -519,7 +524,7 @@ const buildPos=(st,norms)=>({
   signTypeName:st?.name||"Новая позиция",
   signTypeColor:st?.color||"accent",
   qty:1,area:"",perimeter:"",diodes:"",letters:"",neonPerimeter:"",elements:"",
-  mats:(st?.materials||[]).map(r=>({id:uid(),matId:r.matId,qty:r.qty,frame:!!r.frame,note:r.note||"",bind:r.bind??(isAreaKey(r.note)?"area":"")})),
+  mats:(st?.materials||[]).map(r=>({id:uid(),matId:r.matId,qty:r.qty,frame:!!r.frame,color:r.color,note:r.note||"",bind:r.bind??(isAreaKey(r.note)?"area":"")})),
   ops:(st?.norms||[]).map(r=>{
     const nd=(norms||[]).find(n=>n.id===Number(r.normId));
     return {id:uid(),normId:r.normId,qty:r.qty,bind:r.bind??(nd?.bind||"")};
@@ -729,7 +734,7 @@ function OrderEditor({employees,specEquipment,order,signTypes,materials,norms,ho
   const addFrame=id=>{if(!frameMaterials.length)return;updPos(id,x=>({...x,mats:[...x.mats,{id:uid(),matId:frameMaterials[0]?.id,qty:0,note:"Рама — расход трубы, м",bind:"",frame:true}]}));};
   const addMat=id=>updPos(id,x=>({...x,mats:[...x.mats,{id:uid(),matId:materials[0]?.id,qty:1,note:"",bind:""}]}));
   const delMat=(pid,mid)=>updPos(pid,x=>({...x,mats:x.mats.filter(m=>m.id!==mid)}));
-  const updMat=(pid,mid,f,v)=>updPos(pid,x=>({...x,mats:x.mats.map(m=>m.id===mid?{...m,[f]:v}:m)}));
+  const updMat=(pid,mid,f,v)=>updPos(pid,x=>({...x,mats:x.mats.map(m=>m.id===mid?{...m,[f]:v,...(f==="matId"?{color:materials.find(x=>x.id===Number(v))?.color??""}:{})}:m)}));
 
   const addOp=id=>updPos(id,x=>({...x,ops:[...x.ops,{id:uid(),normId:norms[0]?.id,qty:1,bind:norms[0]?.bind||""}]}));
   const delOp=(pid,oid)=>updPos(pid,x=>({...x,ops:x.ops.filter(o=>o.id!==oid)}));
@@ -749,25 +754,10 @@ function OrderEditor({employees,specEquipment,order,signTypes,materials,norms,ho
   const grandTotal=(allPosCost+mountTotal)*profitabilityFactor(markup);
 
   // Сводный перечень материалов по всем позициям (с учётом количества изделий)
-  const matTotals=(()=>{
-    const map={};
-    positions.forEach((pos,pi)=>{
-      const q=Number(pos.qty||1);
-      pos.mats.forEach(r=>{
-        const m=materials.find(x=>x.id===Number(r.matId));
-        if(!m)return;
-        const qty=effQty(pos,r)*q;
-        if(qty<=0)return;
-        if(!map[m.id])map[m.id]={m,qty:0,pos:[]};
-        map[m.id].qty+=qty;
-        if(!map[m.id].pos.includes(pi+1))map[m.id].pos.push(pi+1);
-      });
-    });
-    return Object.values(map).sort((a,b)=>a.m.category.localeCompare(b.m.category,"ru")||a.m.name.localeCompare(b.m.name,"ru"));
-  })();
+  const matTotals=aggregateMaterials(positions,materials,effQty);
   const matTotalCost=matTotals.reduce((s,x)=>s+x.m.price*x.qty,0);
   const exportMatTotals=()=>{
-    const rows=[["Категория","Материал","Ед.","Кол-во","Цена, ₽","Стоимость, ₽","Позиции"],...matTotals.map(x=>[x.m.category,x.m.name,x.m.unit,Math.round(x.qty*100)/100,x.m.price,Math.round(x.m.price*x.qty*100)/100,x.pos.join(", ")])];
+    const rows=[["Категория","Материал","Ед.","Кол-во","Цена, ₽","Стоимость, ₽","Позиции"],...matTotals.map(x=>[x.m.category,materialTitle(x.m,x.color),x.m.unit,Math.round(x.qty*100)/100,x.m.price,Math.round(x.m.price*x.qty*100)/100,x.pos.join(", ")])];
     dlCSV(rows.map(r=>r.join(";")).join("\n"),`materials_${(name||"order").replace(/\s+/g,"_")}.csv`);
   };
 
@@ -854,9 +844,10 @@ function OrderEditor({employees,specEquipment,order,signTypes,materials,norms,ho
                       {pos.mats.filter(m=>!m.frame).length===0&&<div style={{fontSize:12,color:T.textMuted}}>Нет материалов</div>}
                       {pos.mats.filter(m=>!m.frame).map(m=>(
                         <div key={m.id} style={{display:"grid",gridTemplateColumns:"1fr 100px 150px 110px 30px",gap:8,marginBottom:6,alignItems:"center"}}>
-                          <select value={m.matId} onChange={e=>updMat(pos.id,m.id,"matId",e.target.value)} style={{...SS,fontSize:12}}>
-                            {materials.map(x=><option key={x.id} value={x.id}>{x.name} — {x.price.toLocaleString("ru-RU")} ₽/{x.unit}</option>)}
+                          <div style={{minWidth:0}}><select value={m.matId} onChange={e=>updMat(pos.id,m.id,"matId",e.target.value)} style={{...SS,fontSize:12}}>
+                            {materials.map(x=><option key={x.id} value={x.id}>{materialTitle(x)} — {x.price.toLocaleString("ru-RU")} ₽/{x.unit}</option>)}
                           </select>
+                          {isFilmMaterial(materials.find(x=>x.id===Number(m.matId)))&&<input aria-label="Цвет плёнки в позиции" value={m.color??materials.find(x=>x.id===Number(m.matId))?.color??""} onChange={e=>updMat(pos.id,m.id,"color",e.target.value)} placeholder="Цвет или код, например: 031, красный" style={{...IS,height:28,fontSize:11,marginTop:4}}/>}</div>
                           <QtyInp pos={pos} row={m} onChange={v=>updMat(pos.id,m.id,"qty",v)}/>
                           <BindSel value={m.bind} onChange={v=>updMat(pos.id,m.id,"bind",v)}/>
                           <input value={m.note||""} onChange={e=>updMat(pos.id,m.id,"note",e.target.value)} placeholder="примечание" style={{...IS,fontSize:12}}/>
@@ -1005,9 +996,9 @@ function OrderEditor({employees,specEquipment,order,signTypes,materials,norms,ho
               </thead>
               <tbody>
                 {matTotals.map(x=>(
-                  <tr key={x.m.id} className="hov" style={{borderBottom:`1px solid ${T.border}`}}>
+                  <tr key={x.key} className="hov" style={{borderBottom:`1px solid ${T.border}`}}>
                     <td style={tdS}><Tag col={CC[x.m.category]||"accent"}>{x.m.category}</Tag></td>
-                    <td style={tdS}>{x.m.name}</td>
+                    <td style={tdS}>{materialTitle(x.m,x.color)}</td>
                     <td style={{...tdS,textAlign:"right",fontWeight:700,color:T.green,whiteSpace:"nowrap"}}>{fmt2(x.qty)} <span style={{fontSize:11,color:T.textMuted,fontWeight:400}}>{x.m.unit}</span></td>
                     <td style={{...tdS,textAlign:"right",color:T.textSub,whiteSpace:"nowrap"}}>{x.m.price.toLocaleString("ru-RU")} ₽</td>
                     <td style={{...tdS,textAlign:"right",fontWeight:600,color:T.accent,whiteSpace:"nowrap"}}>{fmt(x.m.price*x.qty)} ₽</td>
@@ -1192,7 +1183,9 @@ function SignTypeEditor({st,materials,norms,fresaPL,plotterOpsList,onSave,onCanc
           <div style={{fontSize:12,fontWeight:600,color:T.textSub,marginBottom:8}}>Материалы</div>
           {stMats.map((r,i)=>(
             <div key={i} style={{display:"grid",gridTemplateColumns:"1fr 70px 150px 110px 30px",gap:8,marginBottom:6,alignItems:"center"}}>
-              <select value={r.matId} onChange={e=>setStMats(p=>p.map((x,idx)=>idx===i?{...x,matId:Number(e.target.value)}:x))} style={{...SS,fontSize:12}}>{materials.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select>
+              <div style={{minWidth:0}}><select value={r.matId} onChange={e=>setStMats(p=>p.map((x,idx)=>idx===i?{...x,matId:Number(e.target.value),color:materials.find(m=>m.id===Number(e.target.value))?.color??""}:x))} style={{...SS,fontSize:12}}>{materials.map(m=><option key={m.id} value={m.id}>{materialTitle(m)}</option>)}</select>
+                {isFilmMaterial(materials.find(m=>m.id===Number(r.matId)))&&<input aria-label="Цвет плёнки в шаблоне" value={r.color??materials.find(m=>m.id===Number(r.matId))?.color??""} onChange={e=>setStMats(p=>p.map((x,idx)=>idx===i?{...x,color:e.target.value}:x))} placeholder="Цвет или код плёнки" style={{...IS,height:28,fontSize:11,marginTop:4}}/>}
+              </div>
               <input type="number" value={r.qty} onChange={e=>setStMats(p=>p.map((x,idx)=>idx===i?{...x,qty:e.target.value}:x))} style={{...IS,fontSize:12}}/>
               <BindSel value={r.bind} onChange={v=>setStMats(p=>p.map((x,idx)=>idx===i?{...x,bind:v}:x))}/>
               <input value={r.note||""} onChange={e=>setStMats(p=>p.map((x,idx)=>idx===i?{...x,note:e.target.value}:x))} placeholder="примечание" style={{...IS,fontSize:12}}/>
@@ -1345,7 +1338,7 @@ export default function App(){
   const reportEntries=savedOrders.flatMap(o=>(o.positions||[]).flatMap(p=>(p.employeeWork||[]).map(e=>({...e,orderName:o.name,positionName:p.name||p.signTypeName})))).filter(e=>e.date>=reportFrom&&e.date<=reportTo);
   const [editingOrder,setEditingOrder]=useState(null);
   const [viewingOrder,setViewingOrder]=useState(null);
-  const [matForm,setMatForm]=useState({category:CATS[0],name:"",unit:"м²",price:"",supplier:""});
+  const [matForm,setMatForm]=useState({category:CATS[0],name:"",unit:"м²",price:"",supplier:"",color:""});
   const [newMaterialCategory,setNewMaterialCategory]=useState("");
   const [customMaterialCategories,setCustomMaterialCategories]=useState(()=>{try{const saved=JSON.parse(localStorage.getItem("signcalc.materialCategories"));return Array.isArray(saved)?saved.filter(x=>typeof x==="string"&&x.trim()).map(x=>x.trim()):[];}catch{return [];}});
   useEffect(()=>{try{localStorage.setItem("signcalc.materialCategories",JSON.stringify(customMaterialCategories));}catch{}},[customMaterialCategories]);
@@ -1368,7 +1361,7 @@ export default function App(){
   const materialCategoryOptions=[...new Set([...CATS,...customMaterialCategories,...matCats])];
   const matCounts=materials.reduce((a,m)=>{a[m.category]=(a[m.category]||0)+1;return a;},{__all:materials.length});
   const matRows=sortRows(
-    materials.filter(m=>(!matCat||m.category===matCat)&&(!matQ||(m.name+" "+m.supplier).toLowerCase().includes(matQ.toLowerCase()))),
+    materials.filter(m=>(!matCat||m.category===matCat)&&(!matQ||(m.name+" "+m.supplier+" "+(m.color||"")).toLowerCase().includes(matQ.toLowerCase()))),
     matSort.key,matSort.dir,
     (m,k)=>k==="price"?Number(m.price):(m[k]||"")
   );
@@ -1391,10 +1384,10 @@ export default function App(){
     const raw=matForm.category==="__new_category__"?newMaterialCategory.trim():matForm.category;
     if(!raw)return;
     const category=materialCategoryOptions.find(c=>c.toLocaleLowerCase("ru-RU")===raw.toLocaleLowerCase("ru-RU"))||raw;
-    const data={...matForm,name:matForm.name.trim(),category,price:Number(matForm.price)};
+    const data={...matForm,name:matForm.name.trim(),category,price:Number(matForm.price),color:category==="Плёнка"?(matForm.color||"").trim():""};
     if(editMatId){setMaterials(p=>p.map(m=>m.id===editMatId?{...m,...data}:m));setEditMatId(null);}else setMaterials(p=>[...p,{...data,id:uid()}]);
     if(!CATS.includes(category))setCustomMaterialCategories(p=>p.some(c=>c.toLocaleLowerCase("ru-RU")===category.toLocaleLowerCase("ru-RU"))?p:[...p,category]);
-    setNewMaterialCategory("");setMatForm({category:CATS[0],name:"",unit:"м²",price:"",supplier:""});
+    setNewMaterialCategory("");setMatForm({category:CATS[0],name:"",unit:"м²",price:"",supplier:"",color:""});
   };
   const saveNorm=()=>{
     if(!normForm.operation||normForm.minutes==="")return;
@@ -1421,7 +1414,7 @@ export default function App(){
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",height:54}}>
             <div style={{display:"flex",alignItems:"center",gap:10}}>
               <div style={{width:28,height:28,borderRadius:8,background:T.accent,display:"flex",alignItems:"center",justifyContent:"center",fontSize:15}}>◈</div>
-              <span style={{fontSize:15,fontWeight:700,letterSpacing:-.3}}>SignCalc <small style={{fontSize:10,color:T.textSub}}>v1.22</small></span>
+              <span style={{fontSize:15,fontWeight:700,letterSpacing:-.3}}>SignCalc <small style={{fontSize:10,color:T.textSub}}>v1.23</small></span>
             </div>
             <div style={{display:"flex"}}>
               {TABS.map(t=>(
@@ -1530,7 +1523,7 @@ export default function App(){
                         {st.useJA&&<Tag col="amber">◉ жидкий акрил</Tag>}
                       </div>
                       <div style={{fontSize:11,color:T.textSub,marginBottom:12,lineHeight:1.6}}>
-                        {st.materials.map((r,i)=><div key={i}>• {materials.find(m=>m.id===Number(r.matId))?.name||"Материал удалён"}{r.note?` — ${r.note}`:""}</div>)}
+                        {st.materials.map((r,i)=><div key={i}>• {materialTitle(materials.find(m=>m.id===Number(r.matId)),r.color)}{r.note?` — ${r.note}`:""}</div>)}
                         {st.useJA&&<div>• Акрил, борт и задник — в модуле ЖА</div>}
                       </div>
                       <div style={{display:"flex",gap:6,borderTop:`1px solid ${T.border}`,paddingTop:10}}>
@@ -1577,18 +1570,19 @@ export default function App(){
                   <Inp label="Название" value={matForm.name} onChange={v=>setMatForm(p=>({...p,name:v}))} span={2}/>
                   <Inp label="Цена ₽" value={matForm.price} onChange={v=>setMatForm(p=>({...p,price:v}))} type="number" min="0"/>
                   <Inp label="Единица" value={matForm.unit} onChange={v=>setMatForm(p=>({...p,unit:v}))}/>
+                  {matForm.category==="Плёнка"&&<Inp label="Цвет / код плёнки" value={matForm.color||""} onChange={v=>setMatForm(p=>({...p,color:v}))} placeholder="Например: 031, красный"/>}
                   <Inp label="Поставщик" value={matForm.supplier} onChange={v=>setMatForm(p=>({...p,supplier:v}))} span={2}/>
                   <div style={{display:"flex",gap:8,alignItems:"end"}}>
                     <Btn onClick={saveMat} style={{flex:1}}>{editMatId?"Сохранить":"Добавить"}</Btn>
-                    {editMatId&&<Btn variant="sec" onClick={()=>{setEditMatId(null);setMatForm({category:CATS[0],name:"",unit:"м²",price:"",supplier:""});}}>✕</Btn>}
+                    {editMatId&&<Btn variant="sec" onClick={()=>{setEditMatId(null);setMatForm({category:CATS[0],name:"",unit:"м²",price:"",supplier:"",color:""});}}>✕</Btn>}
                   </div>
                 </div>
               </Card>
               <Card>
                 <CH title={`База материалов (${materials.length})`} action={
                   <div style={{display:"flex",gap:8}}>
-                    <ImpBtn label="Импорт CSV" onImport={text=>{const rows=parseCSV(text);const imp=rows.map(r=>({id:uid(),category:normalizeMaterialCategory(r[0]),name:r[1]?.trim()||"",unit:r[2]?.trim()||"шт",price:Number(r[3]?.replace(",","."))||0,supplier:r[4]?.trim()||""})).filter(r=>r.name);if(imp.length)setMaterials(p=>[...p,...imp]);}}/>
-                    <button className="sec" onClick={()=>{const rows=[["Категория","Название","Единица","Цена","Поставщик"],...materials.map(m=>[m.category,m.name,m.unit,m.price,m.supplier])];dlCSV(rows.map(r=>r.join(";")).join("\n"),"materials.csv");}} style={{height:32,padding:"0 12px",borderRadius:8,border:`1px solid ${T.border}`,background:"none",color:T.textSub,fontSize:12}}>⬇ Экспорт</button>
+                    <ImpBtn label="Импорт CSV" onImport={text=>{const rows=parseCSV(text);const imp=rows.map(r=>({id:uid(),category:normalizeMaterialCategory(r[0]),name:r[1]?.trim()||"",unit:r[2]?.trim()||"шт",price:Number(r[3]?.replace(",","."))||0,supplier:r[4]?.trim()||"",color:r[5]?.trim()||""})).filter(r=>r.name);if(imp.length)setMaterials(p=>[...p,...imp]);}}/>
+                    <button className="sec" onClick={()=>{const rows=[["Категория","Название","Единица","Цена","Поставщик","Цвет"],...materials.map(m=>[m.category,m.name,m.unit,m.price,m.supplier,m.color||""])];dlCSV(rows.map(r=>r.join(";")).join("\n"),"materials.csv");}} style={{height:32,padding:"0 12px",borderRadius:8,border:`1px solid ${T.border}`,background:"none",color:T.textSub,fontSize:12}}>⬇ Экспорт</button>
                     <button className="sec" onClick={()=>dlCSV(MAT_EX,"materials_template.csv")} style={{height:32,padding:"0 12px",borderRadius:8,border:`1px solid ${T.border}`,background:"none",color:T.textSub,fontSize:12}}>📄 Шаблон</button>
                   </div>
                 }/>
@@ -1619,12 +1613,12 @@ export default function App(){
                     <tbody>{matRows.length===0&&(<tr><td colSpan={6} style={{...tdS,color:T.textMuted,textAlign:"center"}}>Ничего не найдено</td></tr>)}{matRows.map(m=>(
                       <tr key={m.id} className="hov" style={{borderBottom:`1px solid ${T.border}`}}>
                         <td style={tdS}><Tag col={CC[m.category]||"accent"}>{m.category}</Tag></td>
-                        <td style={tdS}>{m.name}</td>
+                        <td style={tdS}>{materialTitle(m)}</td>
                         <td style={{...tdS,fontWeight:600,color:T.accent}}>{m.price.toLocaleString("ru-RU")} ₽</td>
                         <td style={{...tdS,color:T.textMuted}}>{m.unit}</td>
                         <td style={{...tdS,color:T.textMuted}}>{m.supplier}</td>
                         <td style={{...tdS,whiteSpace:"nowrap"}}>
-                          <Btn variant="sec" onClick={()=>{setMatForm({category:m.category,name:m.name,unit:m.unit,price:m.price,supplier:m.supplier});setEditMatId(m.id);}} style={{height:26,padding:"0 8px",fontSize:11,marginRight:4}}>Ред.</Btn>
+                          <Btn variant="sec" onClick={()=>{setMatForm({category:m.category,name:m.name,unit:m.unit,price:m.price,supplier:m.supplier,color:m.color||""});setEditMatId(m.id);}} style={{height:26,padding:"0 8px",fontSize:11,marginRight:4}}>Ред.</Btn>
                           <button className="del" onClick={()=>setMaterials(p=>p.filter(x=>x.id!==m.id))} style={{height:26,width:26,borderRadius:5,border:`1px solid ${T.border}`,background:"none",color:T.textMuted,fontSize:13}}>×</button>
                         </td>
                       </tr>

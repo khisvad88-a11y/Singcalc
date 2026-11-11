@@ -1473,7 +1473,7 @@ export default function App(){
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",height:54}}>
             <div style={{display:"flex",alignItems:"center",gap:10}}>
               <div style={{width:28,height:28,borderRadius:8,background:T.accent,display:"flex",alignItems:"center",justifyContent:"center",fontSize:15}}>◈</div>
-              <span style={{fontSize:15,fontWeight:700,letterSpacing:-.3}}>SignCalc <small style={{fontSize:10,color:T.textSub}}>v1.20</small></span>
+              <span style={{fontSize:15,fontWeight:700,letterSpacing:-.3}}>SignCalc <small style={{fontSize:10,color:T.textSub}}>v1.21</small></span>
             </div>
             <div style={{display:"flex"}}>
               {TABS.map(t=>(
@@ -1819,7 +1819,7 @@ export default function App(){
                       <label style={{fontSize:11,color:"transparent"}}>.</label>
                       <button className="pri" onClick={saveFresa} style={{height:38,borderRadius:8,border:"none",background:T.accent,color:"#fff",fontSize:18,fontWeight:700}}>{fresaEditId?"✓":"+"}</button>
                     </div>
-                    {fresaEditId&&<button className="sec" onClick={cancelFresa} style={{gridColumn:"span 4",height:30,borderRadius:8,border:`1px solid ${T.border}`,background:"none",color:T.textMuted,fontSize:12}}>Отмена</button>}
+                    {fresaEditId&&<button className="sec" onClick={cancelFresa} style={{gridColumn:"span 4",height:26,borderRadius:8,border:`1px solid ${T.border}`,background:"none",color:T.textMuted,fontSize:12}}>Отмена</button>}
                   </div>
                   <div style={{position:"relative",marginBottom:12}}>
                     <span style={{position:"absolute",left:12,top:"50%",transform:"translateY(-50%)",color:T.textMuted,fontSize:14,pointerEvents:"none"}}>🔍</span>
@@ -1827,13 +1827,13 @@ export default function App(){
                     {fresaFilter&&<button onClick={()=>setFresaFilter("")} style={{position:"absolute",right:10,top:"50%",transform:"translateY(-50%)",border:"none",background:"none",color:T.textMuted,fontSize:18,cursor:"pointer"}}>×</button>}
                   </div>
                   <div style={{borderRadius:10,border:`1px solid ${T.border}`,overflow:"hidden",maxHeight:460,overflowY:"auto"}}>
-                    <table style={{width:"100%",borderCollapse:"collapse",fontSize:13}}>
+                    <table style={{width:"100%",borderCollapse:"collapse",fontSize:12,minWidth:580}}>
                       <thead style={{position:"sticky",top:0,zIndex:2}}>
                         <tr style={{background:T.bg3}}>
                           <th style={{...thS,width:120}}>Группа</th>
                           <th style={thS}>Материал</th>
                           <th style={{...thS,width:150,textAlign:"right"}}>Тариф, ₽/ед.</th>
-                          <th style={{...thS,width:70}}></th>
+                          <th style={{...thS,width:80}}></th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1841,24 +1841,24 @@ export default function App(){
                           const editing=fresaEditId===r.id;
                           return(
                             <tr key={r.id} className="hov" style={{borderBottom:`1px solid ${T.border}`,background:editing?T.accentDim:undefined}}>
-                              {!fresaFilter&&r._first&&<td rowSpan={r._span} style={{...tdS,verticalAlign:"middle",borderRight:`1px solid ${T.border}`,background:T.bg2}}><Tag col="accent">{r.group}</Tag></td>}
-                              {fresaFilter&&<td style={{...tdS,borderRight:`1px solid ${T.border}`,background:T.bg2}}><Tag col="accent">{r.group}</Tag></td>}
-                              <td style={tdS}>{editing?<input autoFocus value={fresaForm.material} onChange={e=>setFresaForm(p=>({...p,material:e.target.value}))} style={{...IS,height:30,fontSize:12}}/>:r.material}</td>
-                              <td style={{...tdS,textAlign:"right"}}>
+                              {!fresaFilter&&r._first&&<td rowSpan={r._span} style={{...tdS,padding:"4px 8px",verticalAlign:"middle",borderRight:`1px solid ${T.border}`,background:T.bg2}}><Tag col="accent">{r.group}</Tag></td>}
+                              {fresaFilter&&<td style={{...tdS,padding:"4px 8px",borderRight:`1px solid ${T.border}`,background:T.bg2}}><Tag col="accent">{r.group}</Tag></td>}
+                              <td style={{...tdS,padding:"4px 8px"}}>{editing?<input autoFocus value={fresaForm.material} onChange={e=>setFresaForm(p=>({...p,material:e.target.value}))} style={{...IS,height:26,fontSize:12}}/>:r.material}</td>
+                              <td style={{...tdS,padding:"4px 8px",textAlign:"right"}}>
                                 {editing?(
                                   <div style={{display:"flex",gap:6,justifyContent:"flex-end",alignItems:"center"}}>
-                                    <input type="number" step="0.01" value={fresaForm.rate} onChange={e=>setFresaForm(p=>({...p,rate:e.target.value}))} style={{...IS,height:30,width:88,textAlign:"right",fontWeight:700,color:T.amber}}/>
-                                    <button onClick={saveFresa} style={{height:30,padding:"0 8px",borderRadius:6,border:"none",background:T.green,color:"#fff",fontWeight:700,fontSize:13,flexShrink:0}}>✓</button>
-                                    <button onClick={cancelFresa} style={{height:30,padding:"0 6px",borderRadius:6,border:`1px solid ${T.border}`,background:"none",color:T.textMuted,fontSize:13}}>✕</button>
+                                    <input type="number" step="0.01" value={fresaForm.rate} onChange={e=>setFresaForm(p=>({...p,rate:e.target.value}))} style={{...IS,height:26,width:88,textAlign:"right",fontWeight:700,color:T.amber}}/>
+                                    <button onClick={saveFresa} style={{height:26,padding:"0 8px",borderRadius:6,border:"none",background:T.green,color:"#fff",fontWeight:700,fontSize:13,flexShrink:0}}>✓</button>
+                                    <button onClick={cancelFresa} style={{height:26,padding:"0 6px",borderRadius:6,border:`1px solid ${T.border}`,background:"none",color:T.textMuted,fontSize:13}}>✕</button>
                                   </div>
                                 ):<b style={{color:T.amber}}>{Number(r.rate).toFixed(2)} ₽/{r.unit||"м"}</b>}
                               </td>
-                              <td style={{...tdS,textAlign:"center"}}>
+                              <td style={{...tdS,padding:"4px 8px",textAlign:"center"}}>
                                 {!editing&&(
-                                  <>
-                                    <button className="sec" onClick={()=>{setFresaEditId(r.id);setFresaForm({group:r.group,material:r.material,rate:r.rate,unit:r.unit||"м"});}} style={{height:24,padding:"0 7px",borderRadius:5,border:`1px solid ${T.border}`,background:"none",color:T.textSub,fontSize:12,marginRight:4}}>✎</button>
-                                    <button className="del" onClick={()=>setFresaPL(p=>p.filter(x=>x.id!==r.id))} style={{height:24,width:24,borderRadius:5,border:`1px solid ${T.border}`,background:"none",color:T.textMuted,fontSize:13,display:"inline-flex",alignItems:"center",justifyContent:"center"}}>×</button>
-                                  </>
+                                  <div style={{display:"inline-flex",gap:4,alignItems:"center",justifyContent:"center",flexWrap:"nowrap"}}>
+                                    <button className="sec" onClick={()=>{setFresaEditId(r.id);setFresaForm({group:r.group,material:r.material,rate:r.rate,unit:r.unit||"м"});}} style={{height:22,padding:"0 7px",borderRadius:5,border:`1px solid ${T.border}`,background:"none",color:T.textSub,fontSize:12,flexShrink:0}}>✎</button>
+                                    <button className="del" onClick={()=>setFresaPL(p=>p.filter(x=>x.id!==r.id))} style={{height:22,width:22,borderRadius:5,border:`1px solid ${T.border}`,background:"none",color:T.textMuted,fontSize:13,flexShrink:0,display:"inline-flex",alignItems:"center",justifyContent:"center"}}>×</button>
+                                  </div>
                                 )}
                               </td>
                             </tr>
@@ -1869,7 +1869,7 @@ export default function App(){
                   </div>
                   <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginTop:10,fontSize:12,color:T.textMuted}}>
                     <span>Позиций: <b style={{color:T.text}}>{fresaPL.length}</b>{fresaFilter&&<span> · найдено: <b style={{color:T.accent}}>{fresaFiltered.length}</b></span>}</span>
-                    <button className="sec" onClick={()=>{if(window.confirm("Сбросить к значениям по умолчанию?"))setFresaPL(DEFAULT_FRESA);}} style={{height:24,padding:"0 10px",fontSize:11,borderRadius:6,border:`1px solid ${T.border}`,background:"none",color:T.textMuted}}>↺ Сбросить</button>
+                    <button className="sec" onClick={()=>{if(window.confirm("Сбросить к значениям по умолчанию?"))setFresaPL(DEFAULT_FRESA);}} style={{height:22,padding:"0 10px",fontSize:11,borderRadius:6,border:`1px solid ${T.border}`,background:"none",color:T.textMuted}}>↺ Сбросить</button>
                   </div>
                 </div>
               </Card>

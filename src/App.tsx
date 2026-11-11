@@ -5,29 +5,258 @@ const T={bg0:"#0F1117",bg1:"#181C25",bg2:"#1E2332",bg3:"#252A3A",border:"#2C3348
 const css=`*{box-sizing:border-box;margin:0;padding:0}body{background:${T.bg0};color:${T.text};font-family:-apple-system,BlinkMacSystemFont,'Inter',sans-serif}input,select{outline:none;font-family:inherit}input:focus,select:focus{border-color:${T.accent}!important;box-shadow:0 0 0 3px ${T.accentDim}}button{font-family:inherit;cursor:pointer}::-webkit-scrollbar{width:4px;height:4px}::-webkit-scrollbar-track{background:${T.bg1}}::-webkit-scrollbar-thumb{background:${T.border};border-radius:4px}.hov:hover{background:${T.bg3}!important}.pri:hover{background:${T.accentHover}!important}.sec:hover{border-color:${T.borderLight}!important;background:${T.bg3}!important}.del:hover{background:${T.redDim}!important;color:${T.red}!important}.tab-b:hover{color:${T.text}!important}`;
 
 const DEFAULT_FRESA=[
-  {id:"f1",group:"ПЭТ",material:"ПЭТ 1–2 мм",rate:17.28},
-  {id:"f2",group:"ПЭТ",material:"ПЭТ 3–4 мм",rate:22.68},
-  {id:"f3",group:"Полистирол",material:"Полистирол 1–3 мм",rate:17.28},
-  {id:"f4",group:"Полистирол",material:"Полистирол 3–4 мм",rate:22.68},
-  {id:"f5",group:"ПВХ",material:"ПВХ вспен. 2–3 мм",rate:13.77},
-  {id:"f6",group:"ПВХ",material:"ПВХ вспен. 4–6 мм",rate:17.28},
-  {id:"f7",group:"ПВХ",material:"ПВХ вспен. 8–10 мм",rate:22.68},
-  {id:"f8",group:"ПВХ",material:"ПВХ вспен. 19–24 мм",rate:26.73},
-  {id:"f9",group:"Композит",material:"Композит/Дибонд 3–4 мм",rate:26.73},
-  {id:"f10",group:"Акрил",material:"Акрил 1–2 мм",rate:17.28},
-  {id:"f11",group:"Акрил",material:"Акрил 3–4 мм",rate:19.58},
-  {id:"f12",group:"Акрил",material:"Акрил 5–6 мм",rate:24.30},
-  {id:"f13",group:"Акрил",material:"Акрил 8–12 мм",rate:30.24},
-  {id:"f14",group:"Акрил",material:"Акрил 15 мм",rate:38.07},
-  {id:"f15",group:"Акрил",material:"Акрил 20–25 мм",rate:48.60},
-  {id:"f16",group:"Поликарбонат",material:"Поликарбонат 3–4 мм",rate:19.58},
-  {id:"f17",group:"Поликарбонат",material:"Поликарбонат 5–6 мм",rate:24.30},
-  {id:"f18",group:"Поликарбонат",material:"Поликарбонат 8–10 мм",rate:30.24},
-  {id:"f19",group:"Фанера",material:"Фанера 3–6 мм",rate:18.09},
-  {id:"f20",group:"Фанера",material:"Фанера 12–18 мм",rate:32.40},
-  {id:"f21",group:"МДФ",material:"МДФ 3–6 мм",rate:17.28},
-  {id:"f22",group:"МДФ",material:"МДФ 12–19 мм",rate:24.30},
-  {id:"f23",group:"МДФ",material:"МДФ 22–30 мм",rate:35.10},
+  {
+    "id": "cut1",
+    "group": "Лазер · Контурная гравировка",
+    "material": "Лазер Пластик для гравировки контурная",
+    "rate": 0.22,
+    "unit": "см"
+  },
+  {
+    "id": "cut2",
+    "group": "Фреза ЧПУ · Контурная гравировка",
+    "material": "Фреза ПВХ контурная",
+    "rate": 0.29,
+    "unit": "см"
+  },
+  {
+    "id": "cut3",
+    "group": "Фреза ЧПУ · Контурная гравировка",
+    "material": "Фреза Пластик для гравировки контурная",
+    "rate": 0.29,
+    "unit": "см"
+  },
+  {
+    "id": "cut4",
+    "group": "Лазер · Контурная гравировка",
+    "material": "Лазер Фанера контурная",
+    "rate": 0.36,
+    "unit": "см"
+  },
+  {
+    "id": "cut5",
+    "group": "Фреза ЧПУ · Контурная гравировка",
+    "material": "Фреза Фанера контурная",
+    "rate": 0.5,
+    "unit": "см"
+  },
+  {
+    "id": "cut6",
+    "group": "Фреза ЧПУ · Контурная гравировка",
+    "material": "Фреза Оргстекло контурная",
+    "rate": 0.7,
+    "unit": "см"
+  },
+  {
+    "id": "cut7",
+    "group": "Лазер · Гравировка с заполнением",
+    "material": "Лазер Пластик для гравировки с заполнением",
+    "rate": 2.15,
+    "unit": "см²"
+  },
+  {
+    "id": "cut8",
+    "group": "Фреза ЧПУ · Гравировка с заполнением",
+    "material": "Фреза Пластик для гравировки с заполнением",
+    "rate": 2.5,
+    "unit": "см²"
+  },
+  {
+    "id": "cut9",
+    "group": "Фреза ЧПУ · Гравировка с заполнением",
+    "material": "Фреза ПВХ с заполнением",
+    "rate": 2.85,
+    "unit": "см²"
+  },
+  {
+    "id": "cut10",
+    "group": "Лазер · Гравировка с заполнением",
+    "material": "Лазер Фанера с заполнением",
+    "rate": 2.9,
+    "unit": "см²"
+  },
+  {
+    "id": "cut11",
+    "group": "Фреза ЧПУ · Гравировка с заполнением",
+    "material": "Фреза Оргстекло с заполнением",
+    "rate": 3.85,
+    "unit": "см²"
+  },
+  {
+    "id": "cut12",
+    "group": "Фреза ЧПУ · Гравировка с заполнением",
+    "material": "Фреза Фанера с заполнением",
+    "rate": 3.95,
+    "unit": "см²"
+  },
+  {
+    "id": "cut13",
+    "group": "Лазер · Резка",
+    "material": "Лазер - Полистирол 1 - 3 мм",
+    "rate": 16.0,
+    "unit": "м"
+  },
+  {
+    "id": "cut14",
+    "group": "Лазер · Резка",
+    "material": "Лазер - Пластик для гравировки",
+    "rate": 16.0,
+    "unit": "м"
+  },
+  {
+    "id": "cut15",
+    "group": "Лазер · Резка",
+    "material": "Лазер - Оргстекло 1 - 5 мм",
+    "rate": 20.0,
+    "unit": "м"
+  },
+  {
+    "id": "cut16",
+    "group": "Фреза ЧПУ · Резка",
+    "material": "Фреза - ПВХ 1 - 6 мм",
+    "rate": 22.0,
+    "unit": "м"
+  },
+  {
+    "id": "cut17",
+    "group": "Фреза ЧПУ · Резка",
+    "material": "Фреза - ПЭТ 1 - 4 мм",
+    "rate": 23.0,
+    "unit": "м"
+  },
+  {
+    "id": "cut18",
+    "group": "Фреза ЧПУ · Резка",
+    "material": "Фреза - ПВХ 8 - 10 мм",
+    "rate": 25.0,
+    "unit": "м"
+  },
+  {
+    "id": "cut19",
+    "group": "Лазер · Резка",
+    "material": "Лазер - Оргстекло 6 - 10 мм",
+    "rate": 25.0,
+    "unit": "м"
+  },
+  {
+    "id": "cut20",
+    "group": "Лазер · Резка",
+    "material": "Лазер - Полистирол 4 - 6 мм",
+    "rate": 25.0,
+    "unit": "м"
+  },
+  {
+    "id": "cut21",
+    "group": "Лазер · Резка",
+    "material": "Лазер - Фанера 2 - 6 мм",
+    "rate": 25.0,
+    "unit": "м"
+  },
+  {
+    "id": "cut22",
+    "group": "Фреза ЧПУ · Резка",
+    "material": "Фреза - Полистирол 1 - 3 мм",
+    "rate": 27.0,
+    "unit": "м"
+  },
+  {
+    "id": "cut23",
+    "group": "Фреза ЧПУ · Резка",
+    "material": "Фреза - Оргстекло 1 - 5 мм",
+    "rate": 28.0,
+    "unit": "м"
+  },
+  {
+    "id": "cut24",
+    "group": "Фреза ЧПУ · Резка",
+    "material": "Фреза - Фанера 2 - 6 мм",
+    "rate": 29.0,
+    "unit": "м"
+  },
+  {
+    "id": "cut25",
+    "group": "Лазер · Резка",
+    "material": "Лазер - ПЭТ 1 - 4 мм",
+    "rate": 29.0,
+    "unit": "м"
+  },
+  {
+    "id": "cut26",
+    "group": "Фреза ЧПУ · Резка",
+    "material": "Фреза - Полистирол 4 - 6 мм",
+    "rate": 30.0,
+    "unit": "м"
+  },
+  {
+    "id": "cut27",
+    "group": "Фреза ЧПУ · Резка",
+    "material": "Фреза - Пластик для гравировки",
+    "rate": 30.0,
+    "unit": "м"
+  },
+  {
+    "id": "cut28",
+    "group": "Лазер · Резка",
+    "material": "Лазер - Оргстекло 11 - 16 мм",
+    "rate": 32.0,
+    "unit": "м"
+  },
+  {
+    "id": "cut29",
+    "group": "Лазер · Резка",
+    "material": "Лазер - Фанера 8 - 16 мм",
+    "rate": 32.0,
+    "unit": "м"
+  },
+  {
+    "id": "cut30",
+    "group": "Фреза ЧПУ · Резка",
+    "material": "Фреза - АКП 3 мм",
+    "rate": 42.0,
+    "unit": "м"
+  },
+  {
+    "id": "cut31",
+    "group": "Фреза ЧПУ · Резка",
+    "material": "Фреза - Фанера 8 - 16 мм",
+    "rate": 43.0,
+    "unit": "м"
+  },
+  {
+    "id": "cut32",
+    "group": "Фреза ЧПУ · Резка",
+    "material": "Фреза - МДФ 2 - 20 мм",
+    "rate": 43.0,
+    "unit": "м"
+  },
+  {
+    "id": "cut33",
+    "group": "Фреза ЧПУ · Резка",
+    "material": "Фреза - Оргстекло 6 - 10 мм",
+    "rate": 46.0,
+    "unit": "м"
+  },
+  {
+    "id": "cut34",
+    "group": "Фреза ЧПУ · Резка",
+    "material": "Фреза - Фанера 18 - 30 мм",
+    "rate": 57.0,
+    "unit": "м"
+  },
+  {
+    "id": "cut35",
+    "group": "Фреза ЧПУ · Резка",
+    "material": "Фреза - Оргстекло 11 - 16 мм",
+    "rate": 60.0,
+    "unit": "м"
+  },
+  {
+    "id": "cut36",
+    "group": "Фреза ЧПУ · Резка",
+    "material": "Фреза - МДФ 22 - 30 мм",
+    "rate": 60.0,
+    "unit": "м"
+  }
 ];
 
 const DEFAULT_PLOTTER_OPS=[
@@ -63,7 +292,7 @@ const fmtDur=min=>{
 
 // ── Формула для длины фрезеровки: сумма коэффициент × параметр позиции ──────
 const calcFormula=(pos,formula)=>Object.entries(formula||{}).reduce((sum,[key,value])=>sum+(Number(value)||0)*bindVal(pos,key),0);
-const fresaMeters=(pos,f)=>f.formula?calcFormula(pos,f.formula):(Number(f.meters)||0);
+const fresaMeters=(pos,f,price)=>f.formula?calcFormula(pos,f.formula)*(price?.unit==="см"?100:price?.unit==="см²"?10000:1):(Number(f.meters)||0);
 const formulaText=(formula,binds=BINDS)=>Object.entries(formula||{}).filter(([,value])=>Number(value)).map(([key,value])=>`${value} × ${bindLabel(key,binds).toLowerCase()}`).join(" + ")||"0";
 
 const defaultMaterials=[
@@ -147,7 +376,7 @@ const defaultSignTypes=[
     ],
     norms:[{normId:20,qty:1},{normId:21,qty:1},{normId:10,qty:1}],
     plotterOps:[],
-    fresas:[{priceId:"f11",meters:"",formula:{neonPerimeter:2,perimeter:1}}],
+    fresas:[{priceId:"cut23",meters:"",formula:{neonPerimeter:2,perimeter:1}}],
     useJA:false,jaDefaults:{board_height:60}},
   {id:8,name:"Рама",color:"purple",description:"Рама из стальной или алюминиевой трубы 25×25×1 мм. Укажите расход трубы с учётом перемычек; работы и крепёж добавляются отдельно",
     materials:[{matId:70,qty:0,note:"Рама — расход трубы, м",bind:"",frame:true}],
@@ -155,7 +384,7 @@ const defaultSignTypes=[
   {"id":9,"name":"Табличка","color":"green","description":"Табличка из ПВХ 5 мм с плёночной аппликацией и дистанционным крепежом","materials":[{"matId":60,"qty":1,"note":"лицевая часть","bind":"area"},{"matId":7,"qty":1,"note":"плёнка","bind":"area"},{"matId":8,"qty":4,"note":"крепёж","bind":""}],"norms":[{"normId":7,"qty":1}],"plotterOps":[],"fresas":[],"useJA":false,"jaDefaults":{"board_height":60}},
   {"id":10,"name":"Стенд","color":"green","description":"Основа из ПВХ 8 мм с аппликацией. Карманы, крепёж и раму добавьте по конструкции","materials":[{"matId":61,"qty":1,"note":"лицевая часть","bind":"area"},{"matId":7,"qty":1,"note":"плёнка","bind":"area"}],"norms":[{"normId":7,"qty":1}],"plotterOps":[],"fresas":[],"useJA":false,"jaDefaults":{"board_height":60}},
   {"id":11,"name":"Композитный короб","color":"purple","description":"Гнутый короб из АКП с плёночной аппликацией. Расход композита включает развёртку бортов и задаётся вручную","materials":[{"matId":20,"qty":0,"note":"композит — развёртка короба, м²","bind":""},{"matId":7,"qty":1,"note":"плёнка","bind":"area"}],"norms":[{"normId":8,"qty":1},{"normId":7,"qty":1}],"plotterOps":[],"fresas":[],"useJA":false,"jaDefaults":{"board_height":60}},
-  {"id":12,"name":"Композитный короб (инкрустация)","color":"amber","description":"Короб из АКП с инкрустацией молочным акрилом и LED-подсветкой. Укажите расход развёртки и площадь акрила вручную","materials":[{"matId":20,"qty":0,"note":"композит — развёртка короба, м²","bind":""},{"matId":12,"qty":0,"note":"молочный акрил 5 мм — площадь инкрустации, м²","bind":""},{"matId":30,"qty":1,"note":"задняя стенка","bind":"area"},{"matId":5,"qty":50,"note":"LED-модули — количество подобрать по засветке","bind":""},{"matId":10,"qty":1,"note":"блок питания — мощность подобрать по LED-нагрузке","bind":""}],"norms":[{"normId":8,"qty":1}],"plotterOps":[],"fresas":[{"priceId":"f9","meters":"","formula":null},{"priceId":"f12","meters":"","formula":null}],"useJA":false,"jaDefaults":{"board_height":60}},
+  {"id":12,"name":"Композитный короб (инкрустация)","color":"amber","description":"Короб из АКП с инкрустацией молочным акрилом и LED-подсветкой. Укажите расход развёртки и площадь акрила вручную","materials":[{"matId":20,"qty":0,"note":"композит — развёртка короба, м²","bind":""},{"matId":12,"qty":0,"note":"молочный акрил 5 мм — площадь инкрустации, м²","bind":""},{"matId":30,"qty":1,"note":"задняя стенка","bind":"area"},{"matId":5,"qty":50,"note":"LED-модули — количество подобрать по засветке","bind":""},{"matId":10,"qty":1,"note":"блок питания — мощность подобрать по LED-нагрузке","bind":""}],"norms":[{"normId":8,"qty":1}],"plotterOps":[],"fresas":[{"priceId":"cut30","meters":"","formula":null},{"priceId":"cut23","meters":"","formula":null}],"useJA":false,"jaDefaults":{"board_height":60}},
   {"id":13,"name":"Пленка","color":"green","description":"Плёночная аппликация: материал по площади. Площадь плоттерных операций задаётся отдельно","materials":[{"matId":7,"qty":1,"note":"плёнка","bind":"area"}],"norms":[{"normId":7,"qty":1}],"plotterOps":[{"opId":"pl1","qty":0},{"opId":"pl2","qty":0},{"opId":"pl3","qty":0}],"fresas":[],"useJA":false,"jaDefaults":{"board_height":60}},
   {"id":14,"name":"Объемные буквы (ал.борт)","color":"accent","description":"Молочное акриловое лицо, алюминиевый борт и задник из ПВХ. Цену и высоту борта уточните в материалах","materials":[{"matId":3,"qty":1,"note":"лицевая часть","bind":"area"},{"matId":72,"qty":1,"note":"алюминиевый борт — по периметру","bind":"perimeter"},{"matId":30,"qty":1,"note":"задняя стенка","bind":"area"},{"matId":5,"qty":50,"note":"LED-модули — количество подобрать по засветке","bind":""},{"matId":10,"qty":1,"note":"блок питания — мощность подобрать по LED-нагрузке","bind":""}],"norms":[{"normId":13,"qty":1},{"normId":11,"qty":1}],"plotterOps":[],"fresas":[],"useJA":false,"jaDefaults":{"board_height":60}},
   {"id":15,"name":"Объемные буквы (свет.борт)","color":"amber","description":"Светящиеся лицо и борт из молочного акрила, задник из ПВХ. Площадь полос борта задаётся вручную","materials":[{"matId":3,"qty":1,"note":"лицевая часть","bind":"area"},{"matId":3,"qty":0,"note":"световой борт — площадь полос акрила, м²","bind":""},{"matId":30,"qty":1,"note":"задняя стенка","bind":"area"},{"matId":5,"qty":50,"note":"LED-модули — количество подобрать по засветке","bind":""},{"matId":10,"qty":1,"note":"блок питания — мощность подобрать по LED-нагрузке","bind":""}],"norms":[{"normId":15,"qty":1},{"normId":11,"qty":1}],"plotterOps":[],"fresas":[],"useJA":false,"jaDefaults":{"board_height":60}},
@@ -190,7 +419,7 @@ const uid=()=>String(Date.now()+Math.random());
 const fmt=n=>Math.round(n||0).toLocaleString("ru-RU");
 const fmt2=n=>(Math.round((n||0)*100)/100).toLocaleString("ru-RU",{minimumFractionDigits:2,maximumFractionDigits:2});
 const MAT_EX=[["Категория","Название","Единица","Цена","Поставщик"],["Листовой","Акрил молочный 3мм","м²","2400",""]].map(r=>r.join(";")).join("\n");
-const FR_EX=[["Группа","Материал","Тариф руб/пог.м"],["Акрил","Акрил 3–4 мм","19.58"]].map(r=>r.join(";")).join("\n");
+const FR_EX=[["Группа","Материал","Тариф руб/ед.","Единица"],["Фреза ЧПУ · Резка","Оргстекло 1–5 мм","28","м"]].map(r=>r.join(";")).join("\n");
 const dlCSV=(c,f)=>{const b=new Blob(["\uFEFF"+c],{type:"text/csv;charset=utf-8;"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=f;a.click();};
 const parseCSV=t=>t.trim().split(/\r?\n/).filter(Boolean).slice(1).map(l=>l.split(/[;,\t]/));
 
@@ -230,7 +459,7 @@ const QtyInp=({pos,row,onChange})=>{
 // Ввод коэффициентов формулы: длина = Σ коэффициент × параметр позиции
 const FormulaEdit=({formula,onChange})=>{const binds=useContext(BindContext);return (
   <div style={{padding:"8px 10px",background:T.bg0,borderRadius:8,border:`1px solid ${T.accent}`}}>
-    <div style={{fontSize:10,color:T.textMuted,marginBottom:6}}>Длина реза = сумма (коэффициент × параметр позиции)</div>
+    <div style={{fontSize:10,color:T.textMuted,marginBottom:6}}>Объём = сумма (коэффициент × параметр). Длина в м, площадь в м²; перевод в см/см² автоматический.</div>
     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(90px,1fr))",gap:6}}>
       {binds.filter(b=>b.key).map(b=>(
         <div key={b.key} style={{display:"flex",flexDirection:"column",gap:2}}>
@@ -336,7 +565,7 @@ const calcPos=(pos,materials,norms,hourRate,fresaPL,plotterOpsList,jaCfg)=>{
   const laborMin=pos.ops.reduce((s,r)=>{const n=norms.find(n=>n.id===Number(r.normId));return s+(n?(Number(n.minutes)||0)*effQty(pos,r):0);},0);
   const laborH=laborMin/60;
   const laborCost=laborH*Number(hourRate);
-  const fresaCost=(pos.fresas||[]).reduce((s,f)=>{const p=(fresaPL||[]).find(x=>x.id===f.priceId);return s+(p?p.rate*fresaMeters(pos,f):0);},0);
+  const fresaCost=(pos.fresas||[]).reduce((s,f)=>{const p=(fresaPL||[]).find(x=>x.id===f.priceId);return s+(p?p.rate*fresaMeters(pos,f,p):0);},0);
   const plotterCost=(pos.plotterOps||[]).reduce((s,r)=>{const op=(plotterOpsList||[]).find(x=>x.id===r.opId);return s+(op?op.rate*(Number(r.qty)||0):0);},0);
   let jaRes=null;
   let jaCost=0;
@@ -392,32 +621,32 @@ function PosStanki({pos,fresaPL,plotterOpsList,updPos}){
       </div>
       <div>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8}}>
-          <span style={{fontSize:12,fontWeight:600,color:T.textSub}}>⚙ Фреза ЧПУ</span>
+          <span style={{fontSize:12,fontWeight:600,color:T.textSub}}>⚙ Фреза ЧПУ, лазер и гравировка</span>
           <Btn variant="sec" onClick={addFresa} style={{height:26,padding:"0 10px",fontSize:11}}>+ Добавить</Btn>
         </div>
-        {(pos.fresas||[]).length===0&&<div style={{fontSize:12,color:T.textMuted}}>Нет позиций фрезеровки</div>}
+        {(pos.fresas||[]).length===0&&<div style={{fontSize:12,color:T.textMuted}}>Нет операций резки и гравировки</div>}
         {(pos.fresas||[]).map(fr=>{
           const pr=fresaPL.find(x=>x.id===fr.priceId);
           const isF=!!fr.formula;
-          const mtr=fresaMeters(pos,fr);
+          const mtr=fresaMeters(pos,fr,pr);
           const fTotal=(pr?.rate||0)*mtr;
           return(
             <div key={fr.id} style={{marginBottom:8}}>
               <div style={{display:"grid",gridTemplateColumns:"1fr 100px 110px 90px 30px",gap:8,alignItems:"center"}}>
-                <select value={fr.priceId} onChange={e=>patchFresa(fr.id,{priceId:e.target.value})} style={{...SS,fontSize:12}}>
+                <select value={fr.priceId} onChange={e=>patchFresa(fr.id,{priceId:e.target.value,meters:"",formula:null})} style={{...SS,fontSize:12}}>
                   {fresaGroups.map(g=>(
                     <optgroup key={g} label={g}>
-                      {fresaPL.filter(x=>x.group===g).map(x=>(<option key={x.id} value={x.id}>{x.material} — {Number(x.rate).toFixed(2)} ₽/м</option>))}
+                      {fresaPL.filter(x=>x.group===g).map(x=>(<option key={x.id} value={x.id}>{x.material} — {Number(x.rate).toFixed(2)} ₽/{x.unit||"м"}</option>))}
                     </optgroup>
                   ))}
                 </select>
-                <input type="number" min="0" step="0.1" value={isF?Math.round(mtr*100)/100:fr.meters} disabled={isF} onChange={e=>patchFresa(fr.id,{meters:e.target.value})} placeholder="пог.м" style={{...IS,fontSize:12,opacity:isF?.75:1,background:isF?T.bg0:T.bg2,borderColor:isF?T.accent:T.border}}/>
+                <input type="number" min="0" step="0.1" value={isF?Math.round(mtr*100)/100:fr.meters} disabled={isF} onChange={e=>patchFresa(fr.id,{meters:e.target.value})} aria-label={`Объём, ${pr?.unit||"м"}`} title={`Количество в ${pr?.unit||"м"}`} placeholder={pr?.unit||"м"} style={{...IS,fontSize:12,opacity:isF?.75:1,background:isF?T.bg0:T.bg2,borderColor:isF?T.accent:T.border}}/>
                 <button title="Переключить ввод длины: вручную или по формуле" onClick={()=>isF?patchFresa(fr.id,{formula:null,meters:String(Math.round(mtr*100)/100)}):patchFresa(fr.id,{formula:{}})} style={{height:38,borderRadius:8,border:`1px solid ${isF?T.accent:T.border}`,background:isF?T.accentDim:T.bg2,color:isF?T.accent:T.textSub,fontSize:12}}>{isF?"⊡ Формула":"Вручную"}</button>
                 <div style={{height:38,borderRadius:8,border:`1px solid ${T.border}`,background:T.bg0,display:"flex",alignItems:"center",justifyContent:"flex-end",padding:"0 10px",fontWeight:700,color:fTotal>0?T.amber:T.textMuted,fontSize:13}}>{fTotal>0?`${fmt(fTotal)} ₽`:"—"}</div>
                 <XBtn onClick={()=>delFresa(fr.id)}/>
               </div>
               {isF&&<div style={{marginTop:6}}><FormulaEdit formula={fr.formula} onChange={f=>patchFresa(fr.id,{formula:f})}/></div>}
-              {pr&&<div style={{fontSize:10,color:T.textMuted,marginTop:2,paddingLeft:2}}>{pr.group} · {Number(pr.rate).toFixed(2)} ₽/пог.м{isF?` · ${fmt2(mtr)} пог.м = ${formulaText(fr.formula,binds)}`:""}</div>}
+              {pr&&<div style={{fontSize:10,color:T.textMuted,marginTop:2,paddingLeft:2}}>{pr.group} · {Number(pr.rate).toFixed(2)} ₽/{pr.unit||"м"}{isF?` · ${fmt2(mtr)} ${pr.unit||"м"} · ${formulaText(fr.formula,binds)}`:""}</div>}
             </div>
           );
         })}
@@ -722,7 +951,7 @@ function OrderEditor({employees,specEquipment,order,signTypes,materials,norms,ho
                       <MC label="Время сборки" value={fmtDur(cost.laborMin)} sub={Number(pos.qty)>1?`всего ${fmtDur(cost.laborMin*Number(pos.qty))}`:undefined} color={cost.laborMin>0?T.green:T.textMuted}/>
                       <MC label="ФОТ" value={`${fmt(cost.laborCost)} ₽`}/>
                       <MC label="Плоттер" value={cost.plotterCost>0?`${fmt(cost.plotterCost)} ₽`:"—"} color={cost.plotterCost>0?T.accent:T.textMuted}/>
-                      <MC label="Фреза ЧПУ" value={cost.fresaCost>0?`${fmt(cost.fresaCost)} ₽`:"—"} color={cost.fresaCost>0?T.amber:T.textMuted}/>
+                      <MC label="Резка и гравировка" value={cost.fresaCost>0?`${fmt(cost.fresaCost)} ₽`:"—"} color={cost.fresaCost>0?T.amber:T.textMuted}/>
                       {pos.useJA&&<MC label="Жидкий акрил" value={cost.jaCost>0?`${fmt(cost.jaCost)} ₽`:"—"} color={cost.jaCost>0?T.amber:T.textMuted}/>}
                       <MC label={`Итого (×${pos.qty})`} value={`${fmt(cost.total)} ₽`} color={T.green}/>
                     </div>
@@ -1053,25 +1282,25 @@ function SignTypeEditor({st,materials,norms,fresaPL,plotterOpsList,onSave,onCanc
           ))}
           <Btn variant="sec" onClick={()=>setStPlotter(p=>[...p,{opId:plotterOpsList[0]?.id||"",qty:1}])} style={{height:26,padding:"0 10px",fontSize:11,marginBottom:12}}>+ Операция плоттера</Btn>
 
-          <div style={{fontSize:11,color:T.textMuted,marginBottom:6,textTransform:"uppercase",letterSpacing:.7,fontWeight:600}}>⚙ Фреза ЧПУ</div>
+          <div style={{fontSize:11,color:T.textMuted,marginBottom:6,textTransform:"uppercase",letterSpacing:.7,fontWeight:600}}>⚙ Фреза ЧПУ, лазер и гравировка</div>
           {stFresas.map((r,i)=>{
             const isF=!!r.formula;
             return(
               <div key={i} style={{marginBottom:8}}>
                 <div style={{display:"grid",gridTemplateColumns:"1fr 90px 110px 30px",gap:8,alignItems:"center"}}>
-                  <select value={r.priceId} onChange={e=>patchFresaRow(i,{priceId:e.target.value})} style={{...SS,fontSize:12}}>
+                  <select value={r.priceId} onChange={e=>patchFresaRow(i,{priceId:e.target.value,meters:"",formula:null})} style={{...SS,fontSize:12}}>
                     {fresaGroups.map(g=>(
                       <optgroup key={g} label={g}>
-                        {fresaPL.filter(x=>x.group===g).map(x=><option key={x.id} value={x.id}>{x.material} — {Number(x.rate).toFixed(2)} ₽/м</option>)}
+                        {fresaPL.filter(x=>x.group===g).map(x=><option key={x.id} value={x.id}>{x.material} — {Number(x.rate).toFixed(2)} ₽/{x.unit||"м"}</option>)}
                       </optgroup>
                     ))}
                   </select>
-                  <input type="number" value={isF?"":(r.meters||"")} disabled={isF} onChange={e=>patchFresaRow(i,{meters:e.target.value})} placeholder={isF?"формула":"пог.м"} style={{...IS,fontSize:12,opacity:isF?.6:1,background:isF?T.bg0:T.bg2}}/>
+                  <input type="number" value={isF?"":(r.meters||"")} disabled={isF} onChange={e=>patchFresaRow(i,{meters:e.target.value})} placeholder={isF?"формула":fresaPL.find(x=>x.id===r.priceId)?.unit||"м"} style={{...IS,fontSize:12,opacity:isF?.6:1,background:isF?T.bg0:T.bg2}}/>
                   <button title="Переключить ввод длины: вручную или по формуле" onClick={()=>patchFresaRow(i,{formula:isF?null:{}})} style={{height:38,borderRadius:8,border:`1px solid ${isF?T.accent:T.border}`,background:isF?T.accentDim:T.bg2,color:isF?T.accent:T.textSub,fontSize:12}}>{isF?"⊡ Формула":"Вручную"}</button>
                   <XBtn onClick={()=>setStFresas(p=>p.filter((_,idx)=>idx!==i))}/>
                 </div>
                 {isF&&<div style={{marginTop:6}}><FormulaEdit formula={r.formula} onChange={f=>patchFresaRow(i,{formula:f})}/></div>}
-                {isF&&<div style={{fontSize:10,color:T.textMuted,marginTop:3,paddingLeft:2}}>Длина реза = {formulaText(r.formula,binds)}</div>}
+                {isF&&<div style={{fontSize:10,color:T.textMuted,marginTop:3,paddingLeft:2}}>Объём = {formulaText(r.formula,binds)} (линейные параметры в м, площадь в м²)</div>}
               </div>
             );
           })}
@@ -1179,7 +1408,7 @@ export default function App(){
   const [plotterOpsList,setPlotterOpsList]=useState(DEFAULT_PLOTTER_OPS);
   const [fresaPL,setFresaPL]=useState(DEFAULT_FRESA);
   const [fresaEditId,setFresaEditId]=useState(null);
-  const [fresaForm,setFresaForm]=useState({group:"",material:"",rate:""});
+  const [fresaForm,setFresaForm]=useState({group:"",material:"",rate:"",unit:"м"});
   const [fresaFilter,setFresaFilter]=useState("");
   const [jaCfg,setJaCfg]=useState(DEFAULT_JA_CONFIG);
 
@@ -1226,8 +1455,8 @@ export default function App(){
     else setNorms(p=>[...p,{...data,id:Date.now()+Math.floor(Math.random()*1000)}]);
     setNormForm(EMPTY_NORM);
   };
-  const saveFresa=()=>{if(!fresaForm.material||!fresaForm.rate)return;if(fresaEditId){setFresaPL(p=>p.map(r=>r.id===fresaEditId?{...r,...fresaForm,rate:Number(fresaForm.rate)}:r));setFresaEditId(null);}else setFresaPL(p=>[...p,{id:uid(),...fresaForm,rate:Number(fresaForm.rate)}]);setFresaForm({group:"",material:"",rate:""});};
-  const cancelFresa=()=>{setFresaEditId(null);setFresaForm({group:"",material:"",rate:""});};
+  const saveFresa=()=>{if(!fresaForm.material||!fresaForm.rate)return;if(fresaEditId){setFresaPL(p=>p.map(r=>r.id===fresaEditId?{...r,...fresaForm,rate:Number(fresaForm.rate)}:r));setFresaEditId(null);}else setFresaPL(p=>[...p,{id:uid(),...fresaForm,rate:Number(fresaForm.rate)}]);setFresaForm({group:"",material:"",rate:"",unit:"м"});};
+  const cancelFresa=()=>{setFresaEditId(null);setFresaForm({group:"",material:"",rate:"",unit:"м"});};
 
   const fresaGroups=[...new Set(fresaPL.map(r=>r.group))];
   const fresaFiltered=fresaFilter?fresaPL.filter(r=>r.material.toLowerCase().includes(fresaFilter.toLowerCase())||r.group.toLowerCase().includes(fresaFilter.toLowerCase())):fresaPL;
@@ -1244,7 +1473,7 @@ export default function App(){
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",height:54}}>
             <div style={{display:"flex",alignItems:"center",gap:10}}>
               <div style={{width:28,height:28,borderRadius:8,background:T.accent,display:"flex",alignItems:"center",justifyContent:"center",fontSize:15}}>◈</div>
-              <span style={{fontSize:15,fontWeight:700,letterSpacing:-.3}}>SignCalc <small style={{fontSize:10,color:T.textSub}}>v1.19</small></span>
+              <span style={{fontSize:15,fontWeight:700,letterSpacing:-.3}}>SignCalc <small style={{fontSize:10,color:T.textSub}}>v1.20</small></span>
             </div>
             <div style={{display:"flex"}}>
               {TABS.map(t=>(
@@ -1574,21 +1803,18 @@ export default function App(){
               </Card>
 
               <Card>
-                <CH title="⚙ Фреза ЧПУ — Прайс-лист" action={
+                <CH title="⚙ Фреза ЧПУ, лазер и гравировка — Прайс-лист" action={
                   <div style={{display:"flex",gap:8}}>
-                    <ImpBtn label="Импорт CSV" onImport={text=>{const rows=parseCSV(text);const imp=rows.map(r=>({id:uid(),group:r[0]?.trim()||"Прочее",material:r[1]?.trim()||"",rate:Number(r[2]?.replace(",","."))||0})).filter(r=>r.material&&r.rate);if(imp.length)setFresaPL(p=>[...p,...imp]);}}/>
-                    <button className="sec" onClick={()=>{const rows=[["Группа","Материал","Тариф руб/пог.м"],...fresaPL.map(r=>[r.group,r.material,r.rate])];dlCSV(rows.map(r=>r.join(";")).join("\n"),"fresa_pricelist.csv");}} style={{height:32,padding:"0 12px",borderRadius:8,border:`1px solid ${T.border}`,background:"none",color:T.textSub,fontSize:12}}>⬇ Экспорт</button>
+                    <ImpBtn label="Импорт CSV" onImport={text=>{const rows=parseCSV(text);const imp=rows.map(r=>({id:uid(),group:r[0]?.trim()||"Прочее",material:r[1]?.trim()||"",rate:Number(r[2]?.replace(",","."))||0,unit:["м","см","см²"].includes(r[3]?.trim())?r[3].trim():"м"})).filter(r=>r.material&&r.rate);if(imp.length)setFresaPL(p=>[...p,...imp]);}}/>
+                    <button className="sec" onClick={()=>{const rows=[["Группа","Материал","Тариф руб/ед.","Единица"],...fresaPL.map(r=>[r.group,r.material,r.rate,r.unit||"м"])];dlCSV(rows.map(r=>r.join(";")).join("\n"),"fresa_pricelist.csv");}} style={{height:32,padding:"0 12px",borderRadius:8,border:`1px solid ${T.border}`,background:"none",color:T.textSub,fontSize:12}}>⬇ Экспорт</button>
                     <button className="sec" onClick={()=>dlCSV(FR_EX,"fresa_template.csv")} style={{height:32,padding:"0 12px",borderRadius:8,border:`1px solid ${T.border}`,background:"none",color:T.textSub,fontSize:12}}>📄 Шаблон</button>
                   </div>
                 }/>
                 <div style={{padding:"14px 18px"}}>
-                  <div style={{fontSize:12,color:T.textMuted,marginBottom:14,padding:"10px 14px",background:T.bg2,borderRadius:10,border:`1px solid ${T.border}`}}>
-                    Тарифы <span style={{color:T.accent}}>poly-box.ru</span> · без НДС · мин. заказ 50 000 ₽. Используются в типах вывесок и позициях заказов.
-                  </div>
-                  <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 110px 38px",gap:10,marginBottom:14,padding:"12px 14px",background:T.bg2,borderRadius:10,border:`1px solid ${T.border}`}}>
+                  <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 100px 90px 38px",gap:10,marginBottom:14,padding:"12px 14px",background:T.bg2,borderRadius:10,border:`1px solid ${T.border}`}}>
                     <Inp label="Группа" value={fresaForm.group} onChange={v=>setFresaForm(p=>({...p,group:v}))} placeholder="Акрил"/>
                     <Inp label="Материал" value={fresaForm.material} onChange={v=>setFresaForm(p=>({...p,material:v}))} placeholder="Акрил 3–4 мм"/>
-                    <Inp label="₽/пог.м" value={fresaForm.rate} onChange={v=>setFresaForm(p=>({...p,rate:v}))} type="number" min="0" step="0.01"/>
+                    <Sel label="Единица" value={fresaForm.unit} onChange={v=>setFresaForm(p=>({...p,unit:v}))} options={["м","см","см²"]}/><Inp label="₽/ед." value={fresaForm.rate} onChange={v=>setFresaForm(p=>({...p,rate:v}))} type="number" min="0" step="0.01"/>
                     <div style={{display:"flex",flexDirection:"column",gap:4}}>
                       <label style={{fontSize:11,color:"transparent"}}>.</label>
                       <button className="pri" onClick={saveFresa} style={{height:38,borderRadius:8,border:"none",background:T.accent,color:"#fff",fontSize:18,fontWeight:700}}>{fresaEditId?"✓":"+"}</button>
@@ -1606,7 +1832,7 @@ export default function App(){
                         <tr style={{background:T.bg3}}>
                           <th style={{...thS,width:120}}>Группа</th>
                           <th style={thS}>Материал</th>
-                          <th style={{...thS,width:150,textAlign:"right"}}>Тариф, ₽/пог.м</th>
+                          <th style={{...thS,width:150,textAlign:"right"}}>Тариф, ₽/ед.</th>
                           <th style={{...thS,width:70}}></th>
                         </tr>
                       </thead>
@@ -1625,12 +1851,12 @@ export default function App(){
                                     <button onClick={saveFresa} style={{height:30,padding:"0 8px",borderRadius:6,border:"none",background:T.green,color:"#fff",fontWeight:700,fontSize:13,flexShrink:0}}>✓</button>
                                     <button onClick={cancelFresa} style={{height:30,padding:"0 6px",borderRadius:6,border:`1px solid ${T.border}`,background:"none",color:T.textMuted,fontSize:13}}>✕</button>
                                   </div>
-                                ):<b style={{color:T.amber}}>{Number(r.rate).toFixed(2)} ₽</b>}
+                                ):<b style={{color:T.amber}}>{Number(r.rate).toFixed(2)} ₽/{r.unit||"м"}</b>}
                               </td>
                               <td style={{...tdS,textAlign:"center"}}>
                                 {!editing&&(
                                   <>
-                                    <button className="sec" onClick={()=>{setFresaEditId(r.id);setFresaForm({group:r.group,material:r.material,rate:r.rate});}} style={{height:24,padding:"0 7px",borderRadius:5,border:`1px solid ${T.border}`,background:"none",color:T.textSub,fontSize:12,marginRight:4}}>✎</button>
+                                    <button className="sec" onClick={()=>{setFresaEditId(r.id);setFresaForm({group:r.group,material:r.material,rate:r.rate,unit:r.unit||"м"});}} style={{height:24,padding:"0 7px",borderRadius:5,border:`1px solid ${T.border}`,background:"none",color:T.textSub,fontSize:12,marginRight:4}}>✎</button>
                                     <button className="del" onClick={()=>setFresaPL(p=>p.filter(x=>x.id!==r.id))} style={{height:24,width:24,borderRadius:5,border:`1px solid ${T.border}`,background:"none",color:T.textMuted,fontSize:13,display:"inline-flex",alignItems:"center",justifyContent:"center"}}>×</button>
                                   </>
                                 )}

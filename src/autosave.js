@@ -1,5 +1,5 @@
 export class Autosave {
-  constructor({revision=0,initialState=null,request=fetch,onStatus=()=>{},delay=650}){
+  constructor({revision=0,initialState=null,request=(...args)=>globalThis.fetch(...args),onStatus=()=>{},delay=650}){
     Object.assign(this,{revision,request,onStatus,delay});this.saved=initialState===null?null:JSON.stringify(initialState);this.latest=this.saved;this.busy=false;this.blocked=false;this.timer=null;this.closed=false;
   }
   get dirty(){return this.busy||this.latest!==this.saved;}

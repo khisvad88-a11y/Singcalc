@@ -14,4 +14,4 @@ Run `node --test tests/*.test.js` and `npm run build`. Build output includes the
 
 The live Site and the private test Site have different project IDs, D1 databases and Site user IDs. Production records are never copied into the test Site. Update the matching source manifest and remote together when working on a given Site.
 
-Manual backup: use "Download data copy" in the calculator toolbar. This is a JSON export, not a configured automatic backup or import mechanism. A snapshot is limited to 1 MiB; the UI reports a save error instead of silently discarding data if the limit is reached. Data that existed only in old pre-server browser tabs is not migrated automatically.
+Manual backup: use "Download data copy" in the calculator toolbar. The exported JSON can be restored with "Restore from copy"; this requires confirmation and replaces the current account snapshot. This is not an automatic backup schedule. A snapshot is limited to 1 MiB; the UI reports a save error instead of silently discarding data if the limit is reached. Data that existed only in old pre-server browser tabs is not migrated automatically.

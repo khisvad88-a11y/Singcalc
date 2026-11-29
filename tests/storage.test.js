@@ -5,7 +5,7 @@ import {readFileSync,readdirSync,mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';import path from 'node:path';
 import {handleState} from '../server/state.js';
 import {Autosave} from '../src/autosave.js';
-const state=()=>({schemaVersion:1,binds:[],specEquipment:[],materials:[{id:1,name:'Акрил',price:100}],norms:[],signTypes:[],savedOrders:[{id:'order1',name:'Первый заказ'}],employees:[{id:'worker1',name:'Тестовый работник'}],customMaterialCategories:[],plotterOpsList:[],fresaPL:[],hourRate:850,jaCfg:{}});
+const state=()=>({schemaVersion:1,binds:[],specEquipment:[],materials:[{id:1,name:'Акрил',price:100}],norms:[],signTypes:[],savedOrders:[{id:'order1',name:'Первый заказ',positions:[]}],employees:[{id:'worker1',name:'Тестовый работник'}],customMaterialCategories:[],plotterOpsList:[],fresaPL:[],hourRate:850,jaCfg:{}});
 function database(file=':memory:'){
   const sqlite=new DatabaseSync(file);for(const file of readdirSync('drizzle').filter(n=>n.endsWith('.sql')))sqlite.exec(readFileSync('drizzle/'+file,'utf8'));
   return {sqlite,DB:{prepare(sql){return {bind(...values){return {async first(){return sqlite.prepare(sql).get(...values)||null;}};}};}}};
@@ -50,4 +50,21 @@ test('reverting to the previous value during a request still saves the final val
   let release;const wait=new Promise(r=>release=r);const calls=[];const original=state();
   const saver=new Autosave({revision:1,initialState:original,delay:100000,request:async(url,options)=>{const body=JSON.parse(options.body);calls.push(body);if(calls.length===1)await wait;return Response.json({revision:body.revision+1});}});
   const changed=state();changed.hourRate=900;saver.queue(changed);const sending=saver.flush();saver.queue(original);assert.equal(saver.dirty,true);release();await sending;await new Promise(r=>setTimeout(r,10));assert.equal(calls.length,2);assert.equal(calls[1].state.hourRate,850);assert.equal(saver.dirty,false);saver.close();
+});
+test('default browser fetch retains the Window receiver',async()=>{
+  const previous=globalThis.fetch;let called=false;
+  globalThis.fetch=function(url,options){
+    if(this!==globalThis)throw new TypeError("Failed to execute 'fetch' on 'Window': Illegal invocation");
+    called=true;assert.equal(url,'/api/state');assert.equal(JSON.parse(options.body).state.hourRate,850);
+    return Promise.resolve(Response.json({revision:1}));
+  };
+  const statuses=[];const saver=new Autosave({delay:100000,onStatus:s=>statuses.push(s)});
+  try{saver.queue(state());await saver.flush();assert.equal(called,true);assert.equal(saver.dirty,false);assert.equal(statuses.at(-1).kind,'saved');}
+  finally{saver.close();globalThis.fetch=previous;}
+});
+test('downloaded unsaved state can be read back for recovery',async()=>{
+  const {parseBackup}=await import('../src/backup.js');
+  const saver=new Autosave({delay:100000,request:async()=>{throw new TypeError('Illegal invocation');}});
+  try{saver.queue(state());await saver.flush();const exported=JSON.stringify({schemaVersion:1,state:saver.snapshot()});assert.deepEqual(parseBackup(exported),state());assert.throws(()=>parseBackup('{"schemaVersion":1,"state":{}}'));}
+  finally{saver.close();}
 });

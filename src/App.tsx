@@ -1,5 +1,6 @@
 
 import { useState, useRef, useEffect, createContext, useContext } from "react";
+import SignTypeIcon from "./SignTypeIcon";
 import { DEFAULT_JA_CONFIG, BOARD_HEIGHTS, calcJA, jaFormulaRows } from "./liquid-acrylic.js";
 import { isFilmMaterial, materialTitle, aggregateMaterials } from "./materials.js";
 import { restoreParameters, cleanTemplateParameters, cleanPositionParameters } from "./parameters.js";
@@ -1158,7 +1159,7 @@ function LiquidAcrylicModule({cfg,setCfg}){
 }
 
 // ── Редактор типа вывески ────────────────────────────────────────────────────
-function SignTypeEditor({st,materials,norms,fresaPL,plotterOpsList,onSave,onCancel}){
+function SignTypeEditor({st,materials,norms,fresaPL,plotterOpsList,onSave,onCancel,onDelete}){
   const binds=useContext(BindContext);
   const [form,setForm]=useState({name:st?.name||"",description:st?.description||"",color:st?.color||"accent"});
   const [stMats,setStMats]=useState(st?.materials||[]);
@@ -1177,7 +1178,7 @@ function SignTypeEditor({st,materials,norms,fresaPL,plotterOpsList,onSave,onCanc
 
   return(
     <Card>
-      <CH title={st?"Редактирование типа":"Новый тип вывески"}/>
+      <CH title={st?"Редактирование типа":"Новый тип вывески"} action={st&&onDelete&&<button className="del" onClick={onDelete} style={{height:28,padding:"0 10px",border:`1px solid ${T.border}`,borderRadius:6,background:"none",color:T.textSub,fontSize:12}}>Удалить тип</button>}/>
       <div style={{padding:"16px 18px",display:"flex",flexDirection:"column",gap:16}}>
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14}}>
           <Inp label="Название" value={form.name} onChange={v=>setForm(p=>({...p,name:v}))} placeholder="Объёмные буквы..."/>
@@ -1434,7 +1435,7 @@ export default function App({initialData=null,onSnapshot}){
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",height:54}}>
             <div style={{display:"flex",alignItems:"center",gap:10}}>
               <div style={{width:28,height:28,borderRadius:8,background:T.accent,display:"flex",alignItems:"center",justifyContent:"center",fontSize:15}}>◈</div>
-              <span style={{fontSize:15,fontWeight:700,letterSpacing:-.3}}>SignCalc <small style={{fontSize:10,color:T.textSub}}>v2.0.1</small></span>
+              <span style={{fontSize:15,fontWeight:700,letterSpacing:-.3}}>SignCalc <small style={{fontSize:10,color:T.textSub}}>v2.0.2-test</small></span>
             </div>
             <div style={{display:"flex"}}>
               {TABS.map(t=>(
@@ -1521,43 +1522,26 @@ export default function App({initialData=null,onSnapshot}){
           {tab===1&&(
             <div style={{display:"flex",flexDirection:"column",gap:16}}>
 
-              {!editStId&&<div style={{padding:12,background:T.bg1,border:`1px solid ${T.border}`,borderRadius:8,fontSize:12,color:T.textSub}}>Состав шаблонов проверен · v1.2. Расход борта, крепёж, мощность питания и толщина основы уточняются по конструкции. Баннерная печать и люверсы добавляются отдельно по смете.</div>}
-              {!editStId&&<div style={{fontSize:12,color:T.textSub}}>Перетаскивайте карточки за ⠿ или меняйте порядок кнопками ← →. Порядок сохраняется на сервере и используется при добавлении позиции.</div>}
               {!editStId?(
-                <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(250px,1fr))",gap:12}}>
+                <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(250px,1fr))",gap:10}}>
                   {signTypes.map((st,index)=>{const c=CM[st.color]||CM.accent;return(
-                    <div key={st.id} className="hov" onDragOver={e=>{if(draggedType.current!==null){e.preventDefault();e.dataTransfer.dropEffect="move";setDropType(st.id);}}} onDrop={e=>{e.preventDefault();if(draggedType.current!==null)setSignTypes(rows=>reorderSignTypes(rows,draggedType.current,st.id));draggedType.current=null;setDropType(null);}} style={{background:T.bg1,border:`1px solid ${dropType===st.id?T.accent:T.border}`,boxShadow:dropType===st.id?`0 0 0 2px ${T.accentDim}`:"none",borderRadius:14,padding:"16px 18px",position:"relative"}}>
-                      <div style={{position:"absolute",right:12,top:12,display:"flex",gap:4}}>
-                        <button aria-label={`Перетащить: ${st.name}`} title="Перетащите карточку на новое место" draggable onDragStart={e=>{draggedType.current=st.id;e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",String(st.id));}} onDragEnd={()=>{draggedType.current=null;setDropType(null);}} style={{height:26,width:26,padding:0,border:`1px solid ${T.border}`,borderRadius:5,background:T.bg2,color:T.textSub,cursor:"grab",fontSize:17}}>⠿</button>
-                        <button aria-label={`Переместить раньше: ${st.name}`} title="Переместить раньше" disabled={index===0} onClick={()=>moveType(st.id,-1)} style={{height:26,width:26,padding:0,border:`1px solid ${T.border}`,borderRadius:5,background:T.bg2,color:T.textSub,opacity:index===0?.3:1}}>←</button>
-                        <button aria-label={`Переместить позже: ${st.name}`} title="Переместить позже" disabled={index===signTypes.length-1} onClick={()=>moveType(st.id,1)} style={{height:26,width:26,padding:0,border:`1px solid ${T.border}`,borderRadius:5,background:T.bg2,color:T.textSub,opacity:index===signTypes.length-1?.3:1}}>→</button>
+                    <div key={st.id} className="hov" onDragOver={e=>{if(draggedType.current!==null){e.preventDefault();e.dataTransfer.dropEffect="move";setDropType(st.id);}}} onDrop={e=>{e.preventDefault();if(draggedType.current!==null)setSignTypes(rows=>reorderSignTypes(rows,draggedType.current,st.id));draggedType.current=null;setDropType(null);}} style={{background:T.bg1,border:`1px solid ${dropType===st.id?T.accent:T.border}`,borderRadius:10,padding:14,display:"flex",flexDirection:"column",gap:10}}>
+                      <div style={{display:"flex",alignItems:"center",gap:10}}>
+                        <button type="button" aria-label={`Изменить порядок: ${st.name}`} aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight" title="Перетащите за значок или используйте Alt + клавиши влево/вправо" draggable onDragStart={e=>{draggedType.current=st.id;e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",String(st.id));}} onDragEnd={()=>{draggedType.current=null;setDropType(null);}} onKeyDown={e=>{if(e.altKey&&(e.key==="ArrowLeft"||e.key==="ArrowRight")){e.preventDefault();moveType(st.id,e.key==="ArrowLeft"?-1:1);}}} style={{display:"flex",alignItems:"center",justifyContent:"center",width:30,height:30,flexShrink:0,border:0,padding:3,borderRadius:5,background:"transparent",color:c.dot,cursor:"grab"}}><SignTypeIcon name={st.name}/></button>
+                        <div style={{fontSize:16,fontWeight:600,lineHeight:1.3,minWidth:0,overflowWrap:"anywhere"}}>{st.name}</div>
                       </div>
-                      <div style={{width:32,height:32,borderRadius:8,background:c.dim,display:"flex",alignItems:"center",justifyContent:"center",fontSize:16,color:c.dot,marginBottom:10}}>◈</div>
-                      <div style={{fontSize:13,fontWeight:700,marginBottom:5}}>{st.name}</div>
-                      <div style={{fontSize:11,color:T.textMuted,marginBottom:8,minHeight:28}}>{st.description}</div>
-                      <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:10}}>
-                        {st.materials.length>0&&<Tag col="accent">{st.materials.length} матер.</Tag>}
-                        {(st.norms||[]).length>0&&<Tag col="green">{st.norms.length} опер.</Tag>}
-                        {(st.plotterOps||[]).length>0&&<Tag col="accent">⬡ плоттер</Tag>}
-                        {(st.fresas||[]).length>0&&<Tag col="amber">⚙ фреза</Tag>}
-                        {st.useJA&&<Tag col="amber">◉ жидкий акрил</Tag>}
-                      </div>
-                      <div style={{fontSize:11,color:T.textSub,marginBottom:12,lineHeight:1.6}}>
-                        {st.materials.map((r,i)=><div key={i}>• {materialTitle(materials.find(m=>m.id===Number(r.matId)),r.color)}{r.note?` — ${r.note}`:""}</div>)}
-                        {st.useJA&&<div>• Акрил, борт и задник — в модуле ЖА</div>}
-                      </div>
-                      <div style={{display:"flex",gap:6,borderTop:`1px solid ${T.border}`,paddingTop:10}}>
-                        <Btn onClick={()=>setEditStId(st.id)} style={{height:28,fontSize:11,flex:1,padding:"0 10px"}}>Редактировать</Btn>
-                        <button className="del" onClick={()=>setSignTypes(p=>p.filter(s=>s.id!==st.id))} style={{height:28,width:28,borderRadius:6,border:`1px solid ${T.border}`,background:"none",color:T.textMuted,fontSize:14,display:"flex",alignItems:"center",justifyContent:"center"}}>×</button>
+                      {st.description&&<div title={st.description} style={{fontSize:14,color:T.textSub,lineHeight:1.45,display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical",overflow:"hidden"}}>{st.description}</div>}
+                      <div style={{marginTop:"auto",display:"flex",justifyContent:"flex-end"}}>
+                        <Btn variant="sec" onClick={()=>setEditStId(st.id)} style={{height:30,fontSize:14,padding:"0 10px"}}>Редактировать</Btn>
                       </div>
                     </div>
                   );})}
-                  <button onClick={()=>setEditStId("new")} style={{background:"none",border:`1px dashed ${T.border}`,borderRadius:14,padding:"16px",color:T.textMuted,fontSize:13,cursor:"pointer",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:8,minHeight:140}}>
-                    <span style={{fontSize:26}}>+</span>Новый тип
+                  <button onClick={()=>setEditStId("new")} style={{background:"none",border:`1px dashed ${T.border}`,borderRadius:14,padding:"16px",color:T.textMuted,fontSize:14,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:8,minHeight:100}}>
+                    <span style={{fontSize:20}}>+</span>Новый тип
                   </button>
                 </div>
               ):(
-                <SignTypeEditor key={editStId} st={editingST} materials={materials} norms={norms} fresaPL={fresaPL} plotterOpsList={plotterOpsList}
+                <SignTypeEditor key={editStId} st={editingST} onDelete={()=>{if(window.confirm("Удалить этот тип вывески?")){setSignTypes(rows=>rows.filter(st=>st.id!==editStId));setEditStId(null);}}} materials={materials} norms={norms} fresaPL={fresaPL} plotterOpsList={plotterOpsList}
                   onSave={data=>{if(editStId==="new")setSignTypes(p=>[...p,{...data,id:uid()}]);else setSignTypes(p=>p.map(s=>s.id===editStId?{...s,...data}:s));setEditStId(null);}}
                   onCancel={()=>setEditStId(null)}/>
               )}

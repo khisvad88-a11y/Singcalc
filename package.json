@@ -17,5 +17,8 @@
     "drizzle-kit": "^0.31.10",
     "drizzle-orm": "^0.45.2",
     "vite": "^6.1.0"
+  },
+  "engines": {
+    "node": ">=22.13.0"
   }
 }

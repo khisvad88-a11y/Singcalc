@@ -46,3 +46,8 @@ test('autosave serializes overlapping edits and advances the server revision',as
 test('failed save keeps the pending data for retry or export',async()=>{
   const saver=new Autosave({delay:100000,request:async()=>Response.json({error:'Conflict'},{status:409})});saver.queue(state());await saver.flush();assert.equal(saver.dirty,true);assert.equal(saver.blocked,true);assert.deepEqual(saver.snapshot(),state());saver.close();
 });
+test('reverting to the previous value during a request still saves the final value',async()=>{
+  let release;const wait=new Promise(r=>release=r);const calls=[];const original=state();
+  const saver=new Autosave({revision:1,initialState:original,delay:100000,request:async(url,options)=>{const body=JSON.parse(options.body);calls.push(body);if(calls.length===1)await wait;return Response.json({revision:body.revision+1});}});
+  const changed=state();changed.hourRate=900;saver.queue(changed);const sending=saver.flush();saver.queue(original);assert.equal(saver.dirty,true);release();await sending;await new Promise(r=>setTimeout(r,10));assert.equal(calls.length,2);assert.equal(calls[1].state.hourRate,850);assert.equal(saver.dirty,false);saver.close();
+});

@@ -2,7 +2,7 @@ export class Autosave {
   constructor({revision=0,initialState=null,request=fetch,onStatus=()=>{},delay=650}){
     Object.assign(this,{revision,request,onStatus,delay});this.saved=initialState===null?null:JSON.stringify(initialState);this.latest=this.saved;this.busy=false;this.blocked=false;this.timer=null;this.closed=false;
   }
-  get dirty(){return this.latest!==this.saved;}
+  get dirty(){return this.busy||this.latest!==this.saved;}
   queue(state){const json=JSON.stringify(state);if(json===this.latest)return;this.latest=json;clearTimeout(this.timer);if(!this.dirty){this.emit({kind:'saved'});return;}this.emit({kind:this.blocked?'conflict':'pending'});if(!this.blocked)this.timer=setTimeout(()=>this.flush(),this.delay);}
   emit(status){if(!this.closed)this.onStatus(status);}
   async flush(){
@@ -15,7 +15,7 @@ export class Autosave {
       if(!response.ok){this.blocked=response.status===409;throw new Error(body.error||'Не удалось сохранить данные');}
       if(!Number.isSafeInteger(body.revision))throw new Error('Сервер вернул некорректный ответ');
       this.revision=body.revision;this.saved=sending;success=true;
-      this.emit({kind:this.dirty?'pending':'saved'});
+      this.emit({kind:this.latest!==this.saved?'pending':'saved'});
     }catch(error){this.emit({kind:this.blocked?'conflict':'error',message:error.message});}
     finally{this.busy=false;if(success&&this.dirty&&!this.closed)void this.flush();}
   }

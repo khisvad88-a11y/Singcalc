@@ -1139,7 +1139,7 @@ function LiquidAcrylicModule({cfg,setCfg}){
 
         {error&&<div style={{padding:"10px 14px",borderRadius:8,background:T.redDim,border:`1px solid ${T.red}`,fontSize:13,color:T.red}}>{error}</div>}
 
-        <div style={{fontSize:11,color:T.textSub}}>Результат пересчитывается автоматически. Те же коэффициенты используются в позициях заказа. Настройки действуют до перезагрузки страницы.</div>
+        <div style={{fontSize:11,color:T.textSub}}>Результат пересчитывается автоматически. Те же коэффициенты используются в позициях заказа. Настройки сохраняются на сервере.</div>
         <Btn onClick={calculate} style={{height:34,fontSize:12}}>Проверить параметры</Btn>
 
         <div style={{background:T.bg2,borderRadius:10,border:`1px solid ${T.border}`,padding:"12px 14px"}}>
@@ -1304,8 +1304,8 @@ function PlotterAddForm({onAdd}){
 // ── Main App ─────────────────────────────────────────────────────────────────
 const EMPTY_NORM={category:"Производство",operation:"",unit:"шт",minutes:"",bind:""};
 
-export default function App(){
-  const [binds,setBinds]=useState(()=>{try{return restoreParameters(JSON.parse(localStorage.getItem("signcalc.parameters")),BINDS);}catch{return BINDS;}});
+export default function App({initialData=null,onSnapshot}){
+  const [binds,setBinds]=useState(()=>{if(initialData?.binds)return initialData.binds;try{return restoreParameters(JSON.parse(localStorage.getItem("signcalc.parameters")),BINDS);}catch{return BINDS;}});
   const [parameterToDelete,setParameterToDelete]=useState(null);
   const [parameterError,setParameterError]=useState("");
   const [parameterName,setParameterName]=useState("");
@@ -1321,22 +1321,23 @@ export default function App(){
   };
   const [tab,setTab]=useState(0);
   const [specEquipment,setSpecEquipment]=useState(()=>{
+    if(initialData?.specEquipment)return initialData.specEquipment;
     try {const saved=JSON.parse(localStorage.getItem("signcalc.specEquipment"));
       return SPETSTEKHNIKA.map(st=>{const row=saved?.find(x=>x.key===st.key);return row?{...st,label:row.label||st.label,rate:Math.max(0,Number(row.rate)||0),minHours:Math.max(0.5,Number(row.minHours)||4)}:st;});
     } catch {return SPETSTEKHNIKA;}
   });
   useEffect(()=>{try{localStorage.setItem("signcalc.specEquipment",JSON.stringify(specEquipment));}catch{}},[specEquipment]);
   const updateSpec=(key,field,value)=>setSpecEquipment(rows=>rows.map(st=>st.key===key?{...st,[field]:field==="label"?value:Math.max(field==="minHours"?0.5:0,Number(value)||0)}:st));
-  const [materials,setMaterials]=useState(defaultMaterials);
-  const [norms,setNorms]=useState(()=>defaultNorms.map(n=>n.bind&&!binds.some(b=>b.key===n.bind)?{...n,bind:""}:n));
-  const [signTypes,setSignTypes]=useState(()=>{try{return applySignTypeOrder(defaultSignTypes.map(st=>cleanTemplateParameters(st,binds)),JSON.parse(localStorage.getItem("signcalc.signTypeOrder")));}catch{return defaultSignTypes.map(st=>cleanTemplateParameters(st,binds));}});
+  const [materials,setMaterials]=useState(initialData?.materials??defaultMaterials);
+  const [norms,setNorms]=useState(()=>initialData?.norms??defaultNorms.map(n=>n.bind&&!binds.some(b=>b.key===n.bind)?{...n,bind:""}:n));
+  const [signTypes,setSignTypes]=useState(()=>{if(initialData?.signTypes)return initialData.signTypes;try{return applySignTypeOrder(defaultSignTypes.map(st=>cleanTemplateParameters(st,binds)),JSON.parse(localStorage.getItem("signcalc.signTypeOrder")));}catch{return defaultSignTypes.map(st=>cleanTemplateParameters(st,binds));}});
   const draggedType=useRef(null);
   const [dropType,setDropType]=useState(null);
   useEffect(()=>{try{localStorage.setItem("signcalc.signTypeOrder",JSON.stringify(signTypes.map(st=>st.id)));}catch{}},[signTypes]);
   const moveType=(id,delta)=>setSignTypes(rows=>{const index=rows.findIndex(st=>st.id===id);return index<0||index+delta<0||index+delta>=rows.length?rows:reorderSignTypes(rows,id,rows[index+delta].id);});
-  const [hourRate,setHourRate]=useState(850);
-  const [savedOrders,setSavedOrders]=useState([]);
-  const [employees,setEmployees]=useState([]);
+  const [hourRate,setHourRate]=useState(initialData?.hourRate??850);
+  const [savedOrders,setSavedOrders]=useState(initialData?.savedOrders??[]);
+  const [employees,setEmployees]=useState(initialData?.employees??[]);
   const [employeeName,setEmployeeName]=useState("");
   const [employeeRole,setEmployeeRole]=useState("");
   const [reportFrom,setReportFrom]=useState(()=>todayLocal().slice(0,8)+"01");
@@ -1346,18 +1347,20 @@ export default function App(){
   const [viewingOrder,setViewingOrder]=useState(null);
   const [matForm,setMatForm]=useState({category:CATS[0],name:"",unit:"м²",price:"",supplier:"",color:""});
   const [newMaterialCategory,setNewMaterialCategory]=useState("");
-  const [customMaterialCategories,setCustomMaterialCategories]=useState(()=>{try{const saved=JSON.parse(localStorage.getItem("signcalc.materialCategories"));return Array.isArray(saved)?saved.filter(x=>typeof x==="string"&&x.trim()).map(x=>x.trim()):[];}catch{return [];}});
+  const [customMaterialCategories,setCustomMaterialCategories]=useState(()=>{if(initialData?.customMaterialCategories)return initialData.customMaterialCategories;try{const saved=JSON.parse(localStorage.getItem("signcalc.materialCategories"));return Array.isArray(saved)?saved.filter(x=>typeof x==="string"&&x.trim()).map(x=>x.trim()):[];}catch{return [];}});
   useEffect(()=>{try{localStorage.setItem("signcalc.materialCategories",JSON.stringify(customMaterialCategories));}catch{}},[customMaterialCategories]);
   const [editMatId,setEditMatId]=useState(null);
   const [normForm,setNormForm]=useState(EMPTY_NORM);
   const [editNormId,setEditNormId]=useState(null);
   const [editStId,setEditStId]=useState(null);
-  const [plotterOpsList,setPlotterOpsList]=useState(DEFAULT_PLOTTER_OPS);
-  const [fresaPL,setFresaPL]=useState(DEFAULT_FRESA);
+  const [plotterOpsList,setPlotterOpsList]=useState(initialData?.plotterOpsList??DEFAULT_PLOTTER_OPS);
+  const [fresaPL,setFresaPL]=useState(initialData?.fresaPL??DEFAULT_FRESA);
   const [fresaEditId,setFresaEditId]=useState(null);
   const [fresaForm,setFresaForm]=useState({group:"",material:"",rate:"",unit:"м"});
   const [fresaFilter,setFresaFilter]=useState("");
-  const [jaCfg,setJaCfg]=useState(DEFAULT_JA_CONFIG);
+  const [jaCfg,setJaCfg]=useState(()=>({...DEFAULT_JA_CONFIG,...initialData?.jaCfg}));
+
+  useEffect(()=>{onSnapshot?.({schemaVersion:1,binds,specEquipment,materials,norms,signTypes,hourRate:Number(hourRate)||0,savedOrders,employees,customMaterialCategories,plotterOpsList,fresaPL,jaCfg});},[binds,specEquipment,materials,norms,signTypes,hourRate,savedOrders,employees,customMaterialCategories,plotterOpsList,fresaPL,jaCfg]);
 
   const deleteParameter=()=>{
     if(!parameterToDelete)return;
@@ -1431,7 +1434,7 @@ export default function App(){
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",height:54}}>
             <div style={{display:"flex",alignItems:"center",gap:10}}>
               <div style={{width:28,height:28,borderRadius:8,background:T.accent,display:"flex",alignItems:"center",justifyContent:"center",fontSize:15}}>◈</div>
-              <span style={{fontSize:15,fontWeight:700,letterSpacing:-.3}}>SignCalc <small style={{fontSize:10,color:T.textSub}}>v1.24</small></span>
+              <span style={{fontSize:15,fontWeight:700,letterSpacing:-.3}}>SignCalc <small style={{fontSize:10,color:T.textSub}}>v2.0</small></span>
             </div>
             <div style={{display:"flex"}}>
               {TABS.map(t=>(
@@ -1519,7 +1522,7 @@ export default function App(){
             <div style={{display:"flex",flexDirection:"column",gap:16}}>
 
               {!editStId&&<div style={{padding:12,background:T.bg1,border:`1px solid ${T.border}`,borderRadius:8,fontSize:12,color:T.textSub}}>Состав шаблонов проверен · v1.2. Расход борта, крепёж, мощность питания и толщина основы уточняются по конструкции. Баннерная печать и люверсы добавляются отдельно по смете.</div>}
-              {!editStId&&<div style={{fontSize:12,color:T.textSub}}>Перетаскивайте карточки за ⠿ или меняйте порядок кнопками ← →. Порядок сохраняется в этом браузере и используется при добавлении позиции.</div>}
+              {!editStId&&<div style={{fontSize:12,color:T.textSub}}>Перетаскивайте карточки за ⠿ или меняйте порядок кнопками ← →. Порядок сохраняется на сервере и используется при добавлении позиции.</div>}
               {!editStId?(
                 <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(250px,1fr))",gap:12}}>
                   {signTypes.map((st,index)=>{const c=CM[st.color]||CM.accent;return(
@@ -1561,7 +1564,7 @@ export default function App(){
               <details className="parameter-settings" style={{maxWidth:580}}>
                 <summary style={{cursor:"pointer",fontSize:12,fontWeight:600,color:T.textSub,padding:"8px 12px",border:`1px solid ${T.border}`,borderRadius:7,background:T.bg1,width:"fit-content"}}>Параметры позиций</summary>
                 <div style={{padding:"10px 12px",marginTop:6,background:T.bg1,border:`1px solid ${T.border}`,borderRadius:8,display:"flex",flexDirection:"column",gap:6}}>
-                  <div style={{fontSize:11,color:T.textSub}}>Названия используются в привязках материалов, операций, формулах и параметрах заказа. Изменение названия сохраняет существующие связи. Настройки сохраняются в этом браузере.</div>
+                  <div style={{fontSize:11,color:T.textSub}}>Названия используются в привязках материалов, операций, формулах и параметрах заказа. Изменение названия сохраняет существующие связи. Настройки сохраняются на сервере.</div>
                   {binds.map(b=><div key={b.key||"manual"} style={{display:"grid",gridTemplateColumns:"1fr 90px 32px",gap:8,alignItems:"end"}}>
                     <Inp label={b.key?"Название параметра":"Без привязки"} value={b.label} onChange={v=>setBinds(rows=>rows.map(x=>x.key===b.key?{...x,label:v}:x))}/>
                     {b.key?<Inp label="Единица" value={b.unit??parameterUnits[b.key]??""} onChange={v=>setBinds(rows=>rows.map(x=>x.key===b.key?{...x,unit:v}:x))}/>:<span style={{fontSize:11,color:T.textMuted,alignSelf:"center"}}>Количество вручную</span>}
@@ -1731,7 +1734,7 @@ export default function App(){
               <Card>
                 <CH title="Спецтехника — Тарифы и минимальный заказ"/>
                 <div style={{padding:"14px 18px"}}>
-                  <div style={{fontSize:12,color:T.textSub,marginBottom:14}}>Минимальные часы автоматически подставляются при добавлении выезда. Настройки сохраняются в этом браузере.</div>
+                  <div style={{fontSize:12,color:T.textSub,marginBottom:14}}>Минимальные часы автоматически подставляются при добавлении выезда. Настройки сохраняются на сервере.</div>
                   <div style={{display:"flex",flexDirection:"column",gap:14}}>
                     {specEquipment.map(st=><div key={st.key} style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:12}}>
                       <Inp label={`${st.icon} Название`} value={st.label} onChange={v=>updateSpec(st.key,"label",v)}/>
@@ -1844,7 +1847,7 @@ export default function App(){
           )}
 
           {tab===6&&<div style={{display:"flex",flexDirection:"column",gap:16}}>
-            <div style={{padding:12,border:`1px solid ${T.amber}`,borderRadius:8,color:T.amber,fontSize:12}}>Проверочная версия: работники, заказы и начисления хранятся только до перезагрузки страницы.</div>
+            <div style={{padding:12,border:`1px solid ${T.amber}`,borderRadius:8,color:T.amber,fontSize:12}}>Работники и начисления сохраняются на сервере. Записи о выполненных работах учитываются после сохранения заказа.</div>
             <Card><CH title="Работники"/><div style={{padding:16,display:"flex",gap:10,alignItems:"end",flexWrap:"wrap"}}><div style={{flex:"1 1 220px"}}><Inp label="ФИО" value={employeeName} onChange={setEmployeeName}/></div><div style={{flex:"1 1 180px"}}><Inp label="Должность" value={employeeRole} onChange={setEmployeeRole}/></div><Btn onClick={()=>{if(employeeName.trim()){setEmployees(p=>[...p,{id:uid(),name:employeeName.trim(),role:employeeRole.trim()}]);setEmployeeName("");setEmployeeRole("");}}}>+ Добавить</Btn></div>
               <div style={{padding:"0 16px 16px"}}>{employees.map(e=><div key={e.id} style={{padding:"8px 0",borderTop:`1px solid ${T.border}`,fontSize:13}}><b>{e.name}</b> <span style={{color:T.textSub}}>· {e.role||"Должность не указана"}</span></div>)}{!employees.length&&<span style={{fontSize:12,color:T.textMuted}}>Работников пока нет</span>}</div>
             </Card>

@@ -413,7 +413,6 @@ const applySignTypeOrder=(rows,order)=>{
 
 const normalizeMaterialCategory=category=>["металл","пвх","композит","акрил","пэт"].includes((category||"").trim().toLowerCase())?"Листовой":(category||"Прочее").trim();
 const CATS=["Листовой","Профильная труба","LED","Электрика","Клейкие ленты","Плёнка","Крепёж","Прочее"];
-const TYPE_COLORS=["accent","green","amber","purple"];
 const SPETSTEKHNIKA=[{key:"lift",label:"Автовышка",icon:"🚒",rate:3500,minHours:4},{key:"crane",label:"Кран",icon:"🏗",rate:6000,minHours:4},{key:"truck",label:"Самогруз",icon:"🚛",rate:2500,minHours:4}];
 const positionInstallationCost=pos=>(Number(pos.mountCost)||0)*Math.max(0,Number(pos.qty)||0);
 const profitabilityFactor=percent=>1/(1-Math.min(99.99,Math.max(0,Number(percent)||0))/100);
@@ -1181,8 +1180,7 @@ function SignTypeEditor({st,materials,norms,fresaPL,plotterOpsList,onSave,onCanc
       <CH title={st?"Редактирование типа":"Новый тип вывески"} action={st&&onDelete&&<button className="del" onClick={onDelete} style={{height:28,padding:"0 10px",border:`1px solid ${T.border}`,borderRadius:6,background:"none",color:T.textSub,fontSize:12}}>Удалить тип</button>}/>
       <div style={{padding:"16px 18px",display:"flex",flexDirection:"column",gap:16}}>
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14}}>
-          <Inp label="Название" value={form.name} onChange={v=>setForm(p=>({...p,name:v}))} placeholder="Объёмные буквы..."/>
-          <Sel label="Цвет" value={form.color} onChange={v=>setForm(p=>({...p,color:v}))} options={TYPE_COLORS.map(c=>({value:c,label:{accent:"Синий",green:"Зелёный",amber:"Жёлтый",purple:"Фиолетовый"}[c]}))}/>
+          <Inp label="Название" value={form.name} onChange={v=>setForm(p=>({...p,name:v}))} placeholder="Объёмные буквы..." span={2}/>
           <Inp label="Описание" value={form.description} onChange={v=>setForm(p=>({...p,description:v}))} span={2}/>
         </div>
 
@@ -1435,7 +1433,7 @@ export default function App({initialData=null,onSnapshot}){
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",height:54}}>
             <div style={{display:"flex",alignItems:"center",gap:10}}>
               <div style={{width:28,height:28,borderRadius:8,background:T.accent,display:"flex",alignItems:"center",justifyContent:"center",fontSize:15}}>◈</div>
-              <span style={{fontSize:15,fontWeight:700,letterSpacing:-.3}}>SignCalc <small style={{fontSize:10,color:T.textSub}}>v2.0.2-test</small></span>
+              <span style={{fontSize:15,fontWeight:700,letterSpacing:-.3}}>SignCalc <small style={{fontSize:10,color:T.textSub}}>v2.0.3-test</small></span>
             </div>
             <div style={{display:"flex"}}>
               {TABS.map(t=>(

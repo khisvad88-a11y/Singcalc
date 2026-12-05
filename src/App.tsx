@@ -800,7 +800,7 @@ function OrderEditor({employees,specEquipment,order,signTypes,materials,norms,ho
                   <div style={{flex:1}}>
                     <div style={{fontSize:13,fontWeight:600}}>{pi+1}. {pos.name||pos.signTypeName}</div>
                     <div style={{fontSize:11,color:T.textMuted,marginTop:2,display:"flex",gap:10,flexWrap:"wrap"}}>
-                      <span>{pos.qty} шт</span>
+                      <label onClick={e=>e.stopPropagation()} style={{display:"inline-flex",alignItems:"center",gap:4}}>Кол-во <input aria-label={`Количество позиции ${pos.name||pos.signTypeName}`} type="number" min="1" value={pos.qty} onChange={e=>setField(pos.id,"qty",e.target.value)} style={{...IS,width:68,height:28,padding:"0 6px",fontSize:12}}/> шт</label>
                       {pos.area&&<span>{pos.area} м²</span>}
                       {pos.perimeter&&<span>периметр {pos.perimeter} м</span>}
                       {!isNeon&&pos.letters&&<span>{pos.letters} букв</span>}
@@ -823,7 +823,6 @@ function OrderEditor({employees,specEquipment,order,signTypes,materials,norms,ho
                     <div style={{display:"flex",flexDirection:"column",gap:12}}>
                       <Inp label="Название позиции" value={pos.name??pos.signTypeName} onChange={v=>setField(pos.id,"name",v)} placeholder="Введите название позиции"/>
                       <div className="position-parameters">
-                        <Inp label="Кол-во" value={pos.qty} onChange={v=>setField(pos.id,"qty",v)} type="number" min="1"/>
                         {(visibleBinds.some(b=>b.key==="area"))&&<Inp label={bindLabel("area",binds)} value={pos.area} onChange={v=>setField(pos.id,"area",v)} type="number" min="0" step="0.01" suffix={binds.find(b=>b.key==="area")?.unit??"м²"}/>}
                         {(visibleBinds.some(b=>b.key==="perimeter"))&&<Inp label={bindLabel("perimeter",binds)} value={pos.perimeter} onChange={v=>setField(pos.id,"perimeter",v)} type="number" min="0" step="0.01" suffix={binds.find(b=>b.key==="perimeter")?.unit??"м.п."}/>}
                         {visibleBinds.some(b=>b.key==="diodes")&&<Inp label={bindLabel("diodes",binds)} value={pos.diodes} onChange={v=>setField(pos.id,"diodes",v)} type="number" min="0" suffix={binds.find(b=>b.key==="diodes")?.unit??"шт"}/>}
@@ -844,7 +843,7 @@ function OrderEditor({employees,specEquipment,order,signTypes,materials,norms,ho
                       </div>
                       {pos.mats.filter(m=>!m.frame).length===0&&<div style={{fontSize:12,color:T.textMuted}}>Нет материалов</div>}
                       {pos.mats.filter(m=>!m.frame).map(m=>(
-                        <div key={m.id} style={{display:"grid",gridTemplateColumns:"1fr 100px 150px 110px 30px",gap:8,marginBottom:6,alignItems:"center"}}>
+                        <div key={m.id} style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) 75px 150px 110px 30px",gap:8,marginBottom:6,alignItems:"center"}}>
                           <div style={{minWidth:0}}><select value={m.matId} onChange={e=>updMat(pos.id,m.id,"matId",e.target.value)} style={{...SS,fontSize:12}}>
                             {materials.map(x=><option key={x.id} value={x.id}>{materialTitle(x)} — {x.price.toLocaleString("ru-RU")} ₽/{x.unit}</option>)}
                           </select>
@@ -1181,11 +1180,11 @@ function SignTypeEditor({st,materials,norms,fresaPL,plotterOpsList,onSave,onCanc
     <Card>
       <CH title={st?"Редактирование типа":"Новый тип вывески"} action={st&&onDelete&&<button className="del" onClick={onDelete} style={{height:28,padding:"0 10px",border:`1px solid ${T.border}`,borderRadius:6,background:"none",color:T.textSub,fontSize:12}}>Удалить тип</button>}/>
       <div style={{padding:"16px 18px",display:"flex",flexDirection:"column",gap:16}}>
-        <div><div style={{fontSize:12,fontWeight:600,marginBottom:8}}>Параметры позиции для этого типа</div><div style={{display:"flex",flexWrap:"wrap",gap:12}}>{binds.filter(b=>b.key).map(b=><label key={b.key} style={{fontSize:12}}><input type="checkbox" checked={(selectedParameters??inferredParameters()).includes(b.key)} onChange={e=>setSelectedParameters(current=>{const selected=current??inferredParameters();return e.target.checked?[...selected,b.key]:selected.filter(key=>key!==b.key);})}/> {b.label}</label>)}</div></div>
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14}}>
           <Inp label="Название" value={form.name} onChange={v=>setForm(p=>({...p,name:v}))} placeholder="Объёмные буквы..." span={2}/>
           <Inp label="Описание" value={form.description} onChange={v=>setForm(p=>({...p,description:v}))} span={2}/>
         </div>
+        <div><div style={{fontSize:12,fontWeight:600,marginBottom:8}}>Параметры позиции для этого типа</div><div style={{display:"flex",flexDirection:"column",alignItems:"flex-start",gap:8}}>{binds.filter(b=>b.key).map(b=><label key={b.key} style={{fontSize:12}}><input type="checkbox" checked={(selectedParameters??inferredParameters()).includes(b.key)} onChange={e=>setSelectedParameters(current=>{const selected=current??inferredParameters();return e.target.checked?[...selected,b.key]:selected.filter(key=>key!==b.key);})}/> {b.label}</label>)}</div></div>
 
         <div>
           <div style={{fontSize:12,fontWeight:600,color:T.textSub,marginBottom:8}}>Материалы</div>
@@ -1434,7 +1433,7 @@ export default function App({initialData=null,onSnapshot}){
 
   return(
     <InterfaceContext.Provider value={interfaceEditor}><BindContext.Provider value={binds}>
-      <style>{css+`.position-parameters{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,130px),150px));gap:10px;align-items:end}.position-parameters input{min-width:0}.position-parameters label{overflow-wrap:anywhere}.parameter-settings input{height:28px!important;font-size:12px!important;padding:0 8px!important}.parameter-settings label{font-size:9px!important;letter-spacing:.3px!important}.parameter-settings summary:hover{color:${T.text}!important}`}</style>
+      <style>{css+`.position-parameters{display:grid;grid-template-columns:minmax(0,200px);gap:10px;align-items:end}.position-parameters input{min-width:0}.position-parameters label{overflow-wrap:anywhere}.parameter-settings input{height:28px!important;font-size:12px!important;padding:0 8px!important}.parameter-settings label{font-size:9px!important;letter-spacing:.3px!important}.parameter-settings summary:hover{color:${T.text}!important}`}</style>
       <div style={{minHeight:"100vh",background:T.bg0,paddingBottom:40}}>
         <div style={{background:T.bg1,borderBottom:`1px solid ${T.border}`,padding:"0 24px",position:"sticky",top:0,zIndex:10}}>
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",minHeight:54,flexWrap:"wrap",gap:10}}>

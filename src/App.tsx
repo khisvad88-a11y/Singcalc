@@ -1,6 +1,8 @@
 
 import { useState, useRef, useEffect, createContext, useContext } from "react";
 import SignTypeIcon from "./SignTypeIcon";
+import {orderedIds} from "./interface-settings.js";
+import { InterfaceContext, useInterfaceEditor, InterfaceToolbar, EditableText, EditableHeading, EditableLayout } from "./InterfaceEditor";
 import { DEFAULT_JA_CONFIG, BOARD_HEIGHTS, calcJA, jaFormulaRows } from "./liquid-acrylic.js";
 import { isFilmMaterial, materialTitle, aggregateMaterials } from "./materials.js";
 import { restoreParameters, cleanTemplateParameters, cleanPositionParameters } from "./parameters.js";
@@ -442,13 +444,13 @@ function ImpBtn({onImport,label}){
 
 const Dot=({col="accent"})=>{const c=CM[col]||CM.accent;return <span style={{display:"inline-block",width:7,height:7,borderRadius:"50%",background:c.dot,flexShrink:0}}/>;};
 const Tag=({col="accent",children})=>{const c=CM[col]||CM.accent;return <span style={{display:"inline-flex",alignItems:"center",gap:5,background:c.dim,color:c.text,fontSize:11,padding:"2px 8px",borderRadius:20,fontWeight:500}}><Dot col={col}/>{children}</span>;};
-const F=({label,children,span})=>(<div style={{display:"flex",flexDirection:"column",gap:4,gridColumn:span?`span ${span}`:undefined}}>{label&&<label style={{fontSize:11,color:T.textMuted,textTransform:"uppercase",letterSpacing:.8,fontWeight:600}}>{label}</label>}{children}</div>);
+const F=({label,children,span})=>(<div style={{display:"flex",flexDirection:"column",gap:4,gridColumn:span?`span ${span}`:undefined}}>{label&&<label style={{fontSize:11,color:T.textMuted,textTransform:"uppercase",letterSpacing:.8,fontWeight:600}}><EditableText id={"label:"+label}>{label}</EditableText></label>}{children}</div>);
 const Inp=({label,value,onChange,type="text",min,step,placeholder,suffix,span,disabled})=>(<F label={label} span={span}><div style={{display:"flex",alignItems:"center",gap:6}}><input type={type} value={value} onChange={e=>onChange(e.target.value)} min={min} step={step} placeholder={placeholder} disabled={disabled} style={{...IS,flex:1,opacity:disabled?.5:1,background:disabled?T.bg1:T.bg2}}/>{suffix&&<span style={{fontSize:12,color:T.textMuted,whiteSpace:"nowrap"}}>{suffix}</span>}</div></F>);
 const Sel=({label,value,onChange,options,span})=>(<F label={label} span={span}><select value={value} onChange={e=>onChange(e.target.value)} style={SS}>{options.map(o=><option key={o.value??o} value={o.value??o}>{o.label??o}</option>)}</select></F>);
 const Btn=({onClick,children,variant="pri",style={}})=>{const vs={pri:{border:"none",background:T.accent,color:"#fff"},sec:{border:`1px solid ${T.border}`,background:"none",color:T.textSub}};return <button className={variant} onClick={onClick} style={{height:38,padding:"0 18px",borderRadius:8,fontSize:13,fontWeight:600,...vs[variant],...style}}>{children}</button>;};
 const XBtn=({onClick})=>(<button className="del" onClick={onClick} style={{height:30,width:30,borderRadius:6,border:`1px solid ${T.border}`,background:"none",color:T.textMuted,fontSize:15,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>×</button>);
 const Card=({children,style={},accent=false})=>(<div style={{background:T.bg1,border:`1px solid ${accent?T.accent:T.border}`,borderRadius:14,...style}}>{children}</div>);
-const CH=({title,action})=>(<div style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"13px 18px",borderBottom:`1px solid ${T.border}`}}><span style={{fontSize:13,fontWeight:600}}>{title}</span>{action}</div>);
+const CH=({title,action})=>(<div style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"13px 18px",borderBottom:`1px solid ${T.border}`}}><span style={{fontSize:14,fontWeight:600}}><EditableHeading title={title}/></span>{action}</div>);
 const MC=({label,value,sub,color})=>(<div style={{background:T.bg2,border:`1px solid ${T.border}`,borderRadius:10,padding:"10px 12px"}}><div style={{fontSize:10,color:T.textMuted,textTransform:"uppercase",letterSpacing:.8,fontWeight:600,marginBottom:5}}>{label}</div><div style={{fontSize:18,fontWeight:700,color:color||T.text}}>{value}</div>{sub&&<div style={{fontSize:10,color:T.textMuted,marginTop:2}}>{sub}</div>}</div>);
 
 const BindSel=({value,onChange})=>{const binds=useContext(BindContext);return (
@@ -765,14 +767,14 @@ function OrderEditor({employees,specEquipment,order,signTypes,materials,norms,ho
   const doSave=()=>onSave({id:order?.id||uid(),name:name||"Заказ",client,date,markup:Number(markup),pricingMode:"profitability",positions,positionPrices:calcs.map(c=>({unitCost:c.unitCost,total:c.total})),equipmentLabels:Object.fromEntries(specEquipment.map(st=>[st.key,st.label])),mount:{cost:mountCost,deliveryH,specRates,specJobs:Object.fromEntries(specEquipment.map(st=>[st.key,(specJobs[st.key]||[]).map(j=>({...j,hours:billableHours(j.hours,st.minHours)}))]))},allPosCost:Math.round(allPosCost),laborMin:Math.round(allLaborMin),mountTotal:Math.round(mountTotal),grandTotal:Math.round(grandTotal),savedAt:new Date().toLocaleDateString("ru-RU")});
 
   return(
-    <div style={{display:"flex",flexDirection:"column",gap:16}}>
+    <EditableLayout group="order" style={{display:"flex",flexDirection:"column",gap:16}}>
       <div style={{display:"flex",alignItems:"center",gap:12}}>
         <Btn variant="sec" onClick={onCancel} style={{height:34,padding:"0 12px",fontSize:12}}>← Назад</Btn>
         <div style={{fontSize:16,fontWeight:700,flex:1}}>{name||"Новый заказ"}</div>
         <Btn onClick={doSave}>Сохранить заказ</Btn>
       </div>
 
-      <Card>
+      <Card layoutKey="details" layoutLabel="Реквизиты заказа">
         <CH title="Реквизиты заказа"/>
         <div style={{padding:"16px 18px",display:"grid",gridTemplateColumns:"1fr 1fr 1fr 120px",gap:14}}>
           <Inp label="Название" value={name} onChange={setName} placeholder="Вывеска для кафе..." span={2}/>
@@ -781,7 +783,7 @@ function OrderEditor({employees,specEquipment,order,signTypes,materials,norms,ho
         </div>
       </Card>
 
-      <Card>
+      <Card layoutKey="positions" layoutLabel="Позиции">
         <CH title={`Позиции (${positions.length})`} action={<Btn onClick={()=>{setNewPositionName("");setShowModal(true);}} style={{height:30,padding:"0 12px",fontSize:12}}>+ Добавить позицию</Btn>}/>
         <div style={{padding:"12px 18px",display:"flex",flexDirection:"column",gap:10}}>
           {positions.length===0&&<div style={{fontSize:13,color:T.textMuted,padding:"8px 0"}}>Нажмите «Добавить позицию» чтобы начать</div>}
@@ -931,7 +933,7 @@ function OrderEditor({employees,specEquipment,order,signTypes,materials,norms,ho
         </div>
       </Card>
 
-      <Card>
+      <Card layoutKey="installation" layoutLabel="🔧 Монтаж и доставка">
         <CH title="🔧 Монтаж и доставка"/>
         <div style={{padding:"16px 18px",display:"flex",flexDirection:"column",gap:16}}>
           <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14}}>
@@ -976,7 +978,7 @@ function OrderEditor({employees,specEquipment,order,signTypes,materials,norms,ho
         </div>
       </Card>
 
-      <Card>
+      <Card layoutKey="materials" layoutLabel="Итоговый перечень материалов">
         <CH title={`Итоговый перечень материалов (${matTotals.length})`} action={matTotals.length>0&&(
           <button className="sec" onClick={exportMatTotals} style={{height:30,padding:"0 12px",borderRadius:8,border:`1px solid ${T.border}`,background:"none",color:T.textSub,fontSize:12}}>⬇ Экспорт CSV</button>
         )}/>
@@ -1017,7 +1019,7 @@ function OrderEditor({employees,specEquipment,order,signTypes,materials,norms,ho
         </div>
       </Card>
 
-      <Card accent={grandTotal>0}>
+      <Card layoutKey="totals" layoutLabel="Итого" accent={grandTotal>0}>
         <CH title="Итого по заказу"/>
         <div style={{padding:"16px 18px"}}>
           <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr 110px 1fr",gap:12,marginBottom:14,alignItems:"end"}}>
@@ -1055,7 +1057,7 @@ function OrderEditor({employees,specEquipment,order,signTypes,materials,norms,ho
           </div>
         </div>
       )}
-    </div>
+    </EditableLayout>
   );
 }
 
@@ -1304,6 +1306,8 @@ function PlotterAddForm({onAdd}){
 const EMPTY_NORM={category:"Производство",operation:"",unit:"шт",minutes:"",bind:""};
 
 export default function App({initialData=null,onSnapshot}){
+  const interfaceEditor=useInterfaceEditor(initialData?.uiSettings);
+  const uiSettings=interfaceEditor.settings;
   const [binds,setBinds]=useState(()=>{if(initialData?.binds)return initialData.binds;try{return restoreParameters(JSON.parse(localStorage.getItem("signcalc.parameters")),BINDS);}catch{return BINDS;}});
   const [parameterToDelete,setParameterToDelete]=useState(null);
   const [parameterError,setParameterError]=useState("");
@@ -1333,7 +1337,9 @@ export default function App({initialData=null,onSnapshot}){
   const draggedType=useRef(null);
   const [dropType,setDropType]=useState(null);
   useEffect(()=>{try{localStorage.setItem("signcalc.signTypeOrder",JSON.stringify(signTypes.map(st=>st.id)));}catch{}},[signTypes]);
-  const moveType=(id,delta)=>setSignTypes(rows=>{const index=rows.findIndex(st=>st.id===id);return index<0||index+delta<0||index+delta>=rows.length?rows:reorderSignTypes(rows,id,rows[index+delta].id);});
+  const visibleSignTypes=orderedIds(signTypes.map(st=>String(st.id)),interfaceEditor.active.order.types).map(id=>signTypes.find(st=>String(st.id)===id));
+  const reorderVisibleTypes=(from,to)=>{const ids=reorderSignTypes(visibleSignTypes,from,to).map(st=>String(st.id));if(interfaceEditor.editing)interfaceEditor.order("types",ids);else interfaceEditor.applyOrder("types",ids);};
+  const moveType=(id,delta)=>{const index=visibleSignTypes.findIndex(st=>st.id===id);if(index>=0&&index+delta>=0&&index+delta<visibleSignTypes.length)reorderVisibleTypes(id,visibleSignTypes[index+delta].id);};
   const [hourRate,setHourRate]=useState(initialData?.hourRate??850);
   const [savedOrders,setSavedOrders]=useState(initialData?.savedOrders??[]);
   const [employees,setEmployees]=useState(initialData?.employees??[]);
@@ -1359,7 +1365,7 @@ export default function App({initialData=null,onSnapshot}){
   const [fresaFilter,setFresaFilter]=useState("");
   const [jaCfg,setJaCfg]=useState(()=>({...DEFAULT_JA_CONFIG,...initialData?.jaCfg}));
 
-  useEffect(()=>{onSnapshot?.({schemaVersion:1,binds,specEquipment,materials,norms,signTypes,hourRate:Number(hourRate)||0,savedOrders,employees,customMaterialCategories,plotterOpsList,fresaPL,jaCfg});},[binds,specEquipment,materials,norms,signTypes,hourRate,savedOrders,employees,customMaterialCategories,plotterOpsList,fresaPL,jaCfg]);
+  useEffect(()=>{onSnapshot?.({schemaVersion:1,binds,specEquipment,materials,norms,signTypes,hourRate:Number(hourRate)||0,savedOrders,employees,customMaterialCategories,plotterOpsList,fresaPL,jaCfg,uiSettings});},[binds,specEquipment,materials,norms,signTypes,hourRate,savedOrders,employees,customMaterialCategories,plotterOpsList,fresaPL,jaCfg,uiSettings]);
 
   const deleteParameter=()=>{
     if(!parameterToDelete)return;
@@ -1426,26 +1432,28 @@ export default function App({initialData=null,onSnapshot}){
   const zeroNorms=norms.filter(n=>Number(n.minutes)===0).length;
 
   return(
-    <BindContext.Provider value={binds}>
+    <InterfaceContext.Provider value={interfaceEditor}><BindContext.Provider value={binds}>
       <style>{css+`.parameter-settings input{height:28px!important;font-size:12px!important;padding:0 8px!important}.parameter-settings label{font-size:9px!important;letter-spacing:.3px!important}.parameter-settings summary:hover{color:${T.text}!important}`}</style>
       <div style={{minHeight:"100vh",background:T.bg0,paddingBottom:40}}>
         <div style={{background:T.bg1,borderBottom:`1px solid ${T.border}`,padding:"0 24px",position:"sticky",top:0,zIndex:10}}>
-          <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",height:54}}>
+          <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",minHeight:54,flexWrap:"wrap",gap:10}}>
             <div style={{display:"flex",alignItems:"center",gap:10}}>
               <div style={{width:28,height:28,borderRadius:8,background:T.accent,display:"flex",alignItems:"center",justifyContent:"center",fontSize:15}}>◈</div>
-              <span style={{fontSize:15,fontWeight:700,letterSpacing:-.3}}>SignCalc <small style={{fontSize:10,color:T.textSub}}>v2.0.3-test</small></span>
+              <span style={{fontSize:15,fontWeight:700,letterSpacing:-.3}}><EditableText id="brand:name">SignCalc</EditableText> <small style={{fontSize:10,color:T.textSub}}>v2.1-test</small></span>
             </div>
-            <div style={{display:"flex"}}>
-              {TABS.map(t=>(
-                <button key={t.id} className="tab-b" onClick={()=>{setTab(t.id);setEditingOrder(null);setViewingOrder(null);setEditStId(null);}} style={{padding:"0 13px",height:54,border:"none",background:"none",fontSize:12,cursor:"pointer",color:tab===t.id?T.text:T.textMuted,fontWeight:tab===t.id?600:400,borderBottom:tab===t.id?`2px solid ${T.accent}`:"2px solid transparent",display:"flex",alignItems:"center",gap:5}}>
-                  <span>{t.icon}</span>{t.label}
+            <EditableLayout group="navigation" style={{display:"flex",flexWrap:"wrap",gap:interfaceEditor.editing?8:0}}>
+              {TABS.map(t=><div key={t.id} layoutKey={String(t.id)} layoutLabel={t.label}>
+                {interfaceEditor.editing&&<EditableText id={"nav:"+t.id}>{t.label}</EditableText>}
+                <button className="tab-b" onClick={()=>{setTab(t.id);setEditingOrder(null);setViewingOrder(null);setEditStId(null);}} aria-label={t.label} style={{padding:"0 13px",height:interfaceEditor.editing?30:54,border:"none",background:"none",fontSize:14,color:tab===t.id?T.text:T.textMuted,fontWeight:tab===t.id?600:400,borderBottom:tab===t.id?`2px solid ${T.accent}`:"2px solid transparent",display:"flex",alignItems:"center",gap:5}}>
+                  <span>{t.icon}</span>{interfaceEditor.editing?"Открыть":<EditableText id={"nav:"+t.id}>{t.label}</EditableText>}
                 </button>
-              ))}
-            </div>
+              </div>)}
+            </EditableLayout>
           </div>
         </div>
 
         <div style={{maxWidth:980,margin:"0 auto",padding:"22px 20px"}}>
+          <InterfaceToolbar/>
 
           {/* ЗАКАЗЫ */}
           {tab===0&&!editingOrder&&!viewingOrder&&(
@@ -1511,7 +1519,7 @@ export default function App({initialData=null,onSnapshot}){
             </div>;
           })()}
           {tab===0&&editingOrder&&(
-            <OrderEditor employees={employees} specEquipment={specEquipment} order={editingOrder?.id?editingOrder:null} signTypes={signTypes} materials={materials} norms={norms} hourRate={hourRate} fresaPL={fresaPL} plotterOpsList={plotterOpsList} jaCfg={jaCfg}
+            <OrderEditor employees={employees} specEquipment={specEquipment} order={editingOrder?.id?editingOrder:null} signTypes={visibleSignTypes} materials={materials} norms={norms} hourRate={hourRate} fresaPL={fresaPL} plotterOpsList={plotterOpsList} jaCfg={jaCfg}
               onSave={o=>{setSavedOrders(p=>{const i=p.findIndex(x=>x.id===o.id);return i>=0?p.map(x=>x.id===o.id?o:x):[o,...p];});setEditingOrder(null);}}
               onCancel={()=>setEditingOrder(null)}/>
           )}
@@ -1522,13 +1530,13 @@ export default function App({initialData=null,onSnapshot}){
 
               {!editStId?(
                 <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(250px,1fr))",gap:10}}>
-                  {signTypes.map((st,index)=>{const c=CM[st.color]||CM.accent;return(
-                    <div key={st.id} className="hov" onDragOver={e=>{if(draggedType.current!==null){e.preventDefault();e.dataTransfer.dropEffect="move";setDropType(st.id);}}} onDrop={e=>{e.preventDefault();if(draggedType.current!==null)setSignTypes(rows=>reorderSignTypes(rows,draggedType.current,st.id));draggedType.current=null;setDropType(null);}} style={{background:T.bg1,border:`1px solid ${dropType===st.id?T.accent:T.border}`,borderRadius:10,padding:14,display:"flex",flexDirection:"column",gap:10}}>
+                  {visibleSignTypes.map((st,index)=>{const c=CM[st.color]||CM.accent;return(
+                    <div key={st.id} className="hov" onDragOver={e=>{if(draggedType.current!==null){e.preventDefault();e.dataTransfer.dropEffect="move";setDropType(st.id);}}} onDrop={e=>{e.preventDefault();if(draggedType.current!==null)reorderVisibleTypes(draggedType.current,st.id);draggedType.current=null;setDropType(null);}} style={{background:T.bg1,border:`1px solid ${dropType===st.id?T.accent:T.border}`,borderRadius:10,padding:14,display:"flex",flexDirection:"column",gap:10}}>
                       <div style={{display:"flex",alignItems:"center",gap:10}}>
                         <button type="button" aria-label={`Изменить порядок: ${st.name}`} aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight" title="Перетащите за значок или используйте Alt + клавиши влево/вправо" draggable onDragStart={e=>{draggedType.current=st.id;e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",String(st.id));}} onDragEnd={()=>{draggedType.current=null;setDropType(null);}} onKeyDown={e=>{if(e.altKey&&(e.key==="ArrowLeft"||e.key==="ArrowRight")){e.preventDefault();moveType(st.id,e.key==="ArrowLeft"?-1:1);}}} style={{display:"flex",alignItems:"center",justifyContent:"center",width:30,height:30,flexShrink:0,border:0,padding:3,borderRadius:5,background:"transparent",color:c.dot,cursor:"grab"}}><SignTypeIcon name={st.name}/></button>
-                        <div style={{fontSize:16,fontWeight:600,lineHeight:1.3,minWidth:0,overflowWrap:"anywhere"}}>{st.name}</div>
+                        <div style={{fontSize:16,fontWeight:600,lineHeight:1.3,minWidth:0,overflowWrap:"anywhere"}}><EditableText id={"type-name:"+st.id}>{st.name}</EditableText></div>
                       </div>
-                      {st.description&&<div title={st.description} style={{fontSize:14,color:T.textSub,lineHeight:1.45,display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical",overflow:"hidden"}}>{st.description}</div>}
+                      {(st.description||interfaceEditor.editing)&&<div title={st.description} style={{fontSize:14,color:T.textSub,lineHeight:1.45,display:"-webkit-box",WebkitLineClamp:interfaceEditor.editing?undefined:2,WebkitBoxOrient:"vertical",overflow:"hidden"}}><EditableText id={"type-description:"+st.id} multiline>{st.description||""}</EditableText></div>}
                       <div style={{marginTop:"auto",display:"flex",justifyContent:"flex-end"}}>
                         <Btn variant="sec" onClick={()=>setEditStId(st.id)} style={{height:30,fontSize:14,padding:"0 10px"}}>Редактировать</Btn>
                       </div>
@@ -1712,8 +1720,8 @@ export default function App({initialData=null,onSnapshot}){
 
           {/* СТАНКИ */}
           {tab===4&&(
-            <div style={{display:"flex",flexDirection:"column",gap:16}}>
-              <Card>
+            <EditableLayout group="machines" style={{display:"flex",flexDirection:"column",gap:16}}>
+              <Card layoutKey="equipment" layoutLabel="Спецтехника">
                 <CH title="Спецтехника — Тарифы и минимальный заказ"/>
                 <div style={{padding:"14px 18px"}}>
                   <div style={{fontSize:12,color:T.textSub,marginBottom:14}}>Минимальные часы автоматически подставляются при добавлении выезда. Настройки сохраняются на сервере.</div>
@@ -1726,7 +1734,7 @@ export default function App({initialData=null,onSnapshot}){
                   </div>
                 </div>
               </Card>
-              <Card>
+              <Card layoutKey="plotter" layoutLabel="Плоттер">
                 <CH title="⬡ Плоттер — Операции и тарифы"/>
                 <div style={{padding:"14px 18px",display:"flex",flexDirection:"column",gap:14}}>
                   <div style={{fontSize:12,color:T.textMuted,padding:"10px 14px",background:T.bg2,borderRadius:10,border:`1px solid ${T.border}`}}>
@@ -1752,7 +1760,7 @@ export default function App({initialData=null,onSnapshot}){
                 </div>
               </Card>
 
-              <Card>
+              <Card layoutKey="cutting" layoutLabel="Резка и гравировка">
                 <CH title="⚙ Фреза ЧПУ, лазер и гравировка — Прайс-лист" action={
                   <div style={{display:"flex",gap:8}}>
                     <ImpBtn label="Импорт CSV" onImport={text=>{const rows=parseCSV(text);const imp=rows.map(r=>({id:uid(),group:r[0]?.trim()||"Прочее",material:r[1]?.trim()||"",rate:Number(r[2]?.replace(",","."))||0,unit:["м","см","см²"].includes(r[3]?.trim())?r[3].trim():"м"})).filter(r=>r.material&&r.rate);if(imp.length)setFresaPL(p=>[...p,...imp]);}}/>
@@ -1824,8 +1832,8 @@ export default function App({initialData=null,onSnapshot}){
                 </div>
               </Card>
 
-              <LiquidAcrylicModule cfg={jaCfg} setCfg={setJaCfg}/>
-            </div>
+              <LiquidAcrylicModule layoutKey="acrylic" layoutLabel="Жидкий акрил" cfg={jaCfg} setCfg={setJaCfg}/>
+            </EditableLayout>
           )}
 
           {tab===6&&<div style={{display:"flex",flexDirection:"column",gap:16}}>
@@ -1865,6 +1873,6 @@ export default function App({initialData=null,onSnapshot}){
 
         </div>
       </div>
-    </BindContext.Provider>
+    </BindContext.Provider></InterfaceContext.Provider>
   );
 }

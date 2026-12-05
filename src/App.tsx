@@ -822,22 +822,18 @@ function OrderEditor({employees,specEquipment,order,signTypes,materials,norms,ho
                   <div style={{padding:"14px 18px",display:"flex",flexDirection:"column",gap:16}}>
                     <div style={{display:"flex",flexDirection:"column",gap:12}}>
                       <Inp label="Название позиции" value={pos.name??pos.signTypeName} onChange={v=>setField(pos.id,"name",v)} placeholder="Введите название позиции"/>
-                      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(120px,1fr))",gap:12,alignItems:"end"}}>
+                      <div className="position-parameters">
                         <Inp label="Кол-во" value={pos.qty} onChange={v=>setField(pos.id,"qty",v)} type="number" min="1"/>
                         {(visibleBinds.some(b=>b.key==="area"))&&<Inp label={bindLabel("area",binds)} value={pos.area} onChange={v=>setField(pos.id,"area",v)} type="number" min="0" step="0.01" suffix={binds.find(b=>b.key==="area")?.unit??"м²"}/>}
                         {(visibleBinds.some(b=>b.key==="perimeter"))&&<Inp label={bindLabel("perimeter",binds)} value={pos.perimeter} onChange={v=>setField(pos.id,"perimeter",v)} type="number" min="0" step="0.01" suffix={binds.find(b=>b.key==="perimeter")?.unit??"м.п."}/>}
                         {visibleBinds.some(b=>b.key==="diodes")&&<Inp label={bindLabel("diodes",binds)} value={pos.diodes} onChange={v=>setField(pos.id,"diodes",v)} type="number" min="0" suffix={binds.find(b=>b.key==="diodes")?.unit??"шт"}/>}
-                        <div style={{background:T.bg0,borderRadius:10,border:`1px solid ${T.border}`,padding:"8px 12px"}}>
-                          <div style={{fontSize:10,color:T.textMuted,textTransform:"uppercase",fontWeight:600,marginBottom:4}}>Стоим. ед.</div>
-                          <div style={{fontSize:16,fontWeight:700,color:T.accent}}>{fmt(cost.unitCost)} ₽</div>
-                        </div>
-                      </div>
-                      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(160px,1fr))",gap:12}}>
+
                         {(visibleBinds.some(b=>b.key==="letters"))&&<Inp label={bindLabel("letters",binds)} value={pos.letters||""} onChange={v=>setField(pos.id,"letters",v)} type="number" min="0" suffix={binds.find(b=>b.key==="letters")?.unit??"шт"}/>}
                         {(visibleBinds.some(b=>b.key==="neonPerimeter"))&&<Inp label={bindLabel("neonPerimeter",binds)} value={pos.neonPerimeter||""} onChange={v=>setField(pos.id,"neonPerimeter",v)} type="number" min="0" step="0.01" suffix={binds.find(b=>b.key==="neonPerimeter")?.unit??"м.п."}/>}
                         {(visibleBinds.some(b=>b.key==="elements"))&&<Inp label={bindLabel("elements",binds)} value={pos.elements||""} onChange={v=>setField(pos.id,"elements",v)} type="number" min="0" suffix={binds.find(b=>b.key==="elements")?.unit??"шт"}/>}
+                      {visibleBinds.filter(b=>b.key.startsWith("custom_")).map(b=><Inp key={b.key} label={b.label} value={pos[b.key]??""} onChange={v=>setField(pos.id,b.key,v)} type="number" min="0" step="0.01" suffix={b.unit}/>)}
+                        <div style={{background:T.bg0,borderRadius:10,border:`1px solid ${T.border}`,padding:"8px 12px",minWidth:0}}><div style={{fontSize:10,color:T.textMuted,textTransform:"uppercase",fontWeight:600,marginBottom:4}}>Стоим. ед.</div><div style={{fontSize:16,fontWeight:700,color:T.accent,overflowWrap:"anywhere"}}>{fmt(cost.unitCost)} ₽</div></div>
                       </div>
-                      {visibleBinds.some(b=>b.key.startsWith("custom_"))&&<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(160px,1fr))",gap:12}}>{visibleBinds.filter(b=>b.key.startsWith("custom_")).map(b=><Inp key={b.key} label={b.label} value={pos[b.key]??""} onChange={v=>setField(pos.id,b.key,v)} type="number" min="0" step="0.01" suffix={b.unit}/>)}</div>}
                       <div style={{fontSize:11,color:T.textMuted}}>Эти параметры подставляются в строки материалов, операций и формулы фрезеровки с привязкой ⊡.</div>
                     </div>
 
@@ -1438,7 +1434,7 @@ export default function App({initialData=null,onSnapshot}){
 
   return(
     <InterfaceContext.Provider value={interfaceEditor}><BindContext.Provider value={binds}>
-      <style>{css+`.parameter-settings input{height:28px!important;font-size:12px!important;padding:0 8px!important}.parameter-settings label{font-size:9px!important;letter-spacing:.3px!important}.parameter-settings summary:hover{color:${T.text}!important}`}</style>
+      <style>{css+`.position-parameters{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,130px),150px));gap:10px;align-items:end}.position-parameters input{min-width:0}.position-parameters label{overflow-wrap:anywhere}.parameter-settings input{height:28px!important;font-size:12px!important;padding:0 8px!important}.parameter-settings label{font-size:9px!important;letter-spacing:.3px!important}.parameter-settings summary:hover{color:${T.text}!important}`}</style>
       <div style={{minHeight:"100vh",background:T.bg0,paddingBottom:40}}>
         <div style={{background:T.bg1,borderBottom:`1px solid ${T.border}`,padding:"0 24px",position:"sticky",top:0,zIndex:10}}>
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",minHeight:54,flexWrap:"wrap",gap:10}}>

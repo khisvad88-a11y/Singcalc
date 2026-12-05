@@ -567,9 +567,9 @@ const calcPos=(pos,materials,norms,hourRate,fresaPL,plotterOpsList,jaCfg)=>{
 function PosStanki({pos,fresaPL,plotterOpsList,updPos}){
   const binds=useContext(BindContext);
   const fresaGroups=[...new Set(fresaPL.map(x=>x.group))];
-  const addFresa=()=>updPos(p=>({...p,fresas:[...(p.fresas||[]),{id:uid(),priceId:fresaPL[0]?.id||"",meters:"",formula:null}]}));
+  const addFresa=()=>updPos(p=>({...p,positionParameters:p.positionParameters&&!p.positionParameters.includes("perimeter")?[...p.positionParameters,"perimeter"]:p.positionParameters,fresas:[...(p.fresas||[]),{id:uid(),priceId:fresaPL[0]?.id||"",meters:"",formula:{perimeter:1}}]}));
   const delFresa=fid=>updPos(p=>({...p,fresas:(p.fresas||[]).filter(f=>f.id!==fid)}));
-  const patchFresa=(fid,patch)=>updPos(p=>({...p,fresas:(p.fresas||[]).map(f=>f.id===fid?{...f,...patch}:f)}));
+  const patchFresa=(fid,patch)=>updPos(p=>({...p,positionParameters:patch.formula?.perimeter&&p.positionParameters&&!p.positionParameters.includes("perimeter")?[...p.positionParameters,"perimeter"]:p.positionParameters,fresas:(p.fresas||[]).map(f=>f.id===fid?{...f,...patch}:f)}));
   const addPlotter=()=>updPos(p=>({...p,plotterOps:[...(p.plotterOps||[]),{id:uid(),opId:plotterOpsList[0]?.id||"",qty:""}]}));
   const delPlotter=rid=>updPos(p=>({...p,plotterOps:(p.plotterOps||[]).filter(r=>r.id!==rid)}));
   const updPlotter=(rid,field,val)=>updPos(p=>({...p,plotterOps:(p.plotterOps||[]).map(r=>r.id===rid?{...r,[field]:val}:r)}));
@@ -613,7 +613,7 @@ function PosStanki({pos,fresaPL,plotterOpsList,updPos}){
           return(
             <div key={fr.id} style={{marginBottom:8}}>
               <div style={{display:"grid",gridTemplateColumns:"1fr 100px 110px 90px 30px",gap:8,alignItems:"center"}}>
-                <select value={fr.priceId} onChange={e=>patchFresa(fr.id,{priceId:e.target.value,meters:"",formula:null})} style={{...SS,fontSize:12}}>
+                <select value={fr.priceId} onChange={e=>patchFresa(fr.id,{priceId:e.target.value})} style={{...SS,fontSize:12}}>
                   {fresaGroups.map(g=>(
                     <optgroup key={g} label={g}>
                       {fresaPL.filter(x=>x.group===g).map(x=>(<option key={x.id} value={x.id}>{x.material} — {Number(x.rate).toFixed(2)} ₽/{x.unit||"м"}</option>))}
@@ -621,11 +621,10 @@ function PosStanki({pos,fresaPL,plotterOpsList,updPos}){
                   ))}
                 </select>
                 <input type="number" min="0" step="0.1" value={isF?Math.round(mtr*100)/100:fr.meters} disabled={isF} onChange={e=>patchFresa(fr.id,{meters:e.target.value})} aria-label={`Объём, ${pr?.unit||"м"}`} title={`Количество в ${pr?.unit||"м"}`} placeholder={pr?.unit||"м"} style={{...IS,fontSize:12,opacity:isF?.75:1,background:isF?T.bg0:T.bg2,borderColor:isF?T.accent:T.border}}/>
-                <button title="Переключить ввод длины: вручную или по формуле" onClick={()=>isF?patchFresa(fr.id,{formula:null,meters:String(Math.round(mtr*100)/100)}):patchFresa(fr.id,{formula:{}})} style={{height:38,borderRadius:8,border:`1px solid ${isF?T.accent:T.border}`,background:isF?T.accentDim:T.bg2,color:isF?T.accent:T.textSub,fontSize:12}}>{isF?"⊡ Формула":"Вручную"}</button>
+                <button title="Переключить ввод длины: вручную или по периметру" onClick={()=>isF?patchFresa(fr.id,{formula:null,meters:String(Math.round(mtr*100)/100)}):patchFresa(fr.id,{formula:{perimeter:1}})} style={{height:38,borderRadius:8,border:`1px solid ${isF?T.accent:T.border}`,background:isF?T.accentDim:T.bg2,color:isF?T.accent:T.textSub,fontSize:12}}>{isF?(Object.keys(fr.formula).length===1&&Number(fr.formula.perimeter)===1?"⊡ Периметр":"⊡ Формула"):"Вручную"}</button>
                 <div style={{height:38,borderRadius:8,border:`1px solid ${T.border}`,background:T.bg0,display:"flex",alignItems:"center",justifyContent:"flex-end",padding:"0 10px",fontWeight:700,color:fTotal>0?T.amber:T.textMuted,fontSize:13}}>{fTotal>0?`${fmt(fTotal)} ₽`:"—"}</div>
                 <XBtn onClick={()=>delFresa(fr.id)}/>
               </div>
-              {isF&&<div style={{marginTop:6}}><FormulaEdit formula={fr.formula} onChange={f=>patchFresa(fr.id,{formula:f})}/></div>}
               {pr&&<div style={{fontSize:10,color:T.textMuted,marginTop:2,paddingLeft:2}}>{pr.group} · {Number(pr.rate).toFixed(2)} ₽/{pr.unit||"м"}{isF?` · ${fmt2(mtr)} ${pr.unit||"м"} · ${formulaText(fr.formula,binds)}`:""}</div>}
             </div>
           );

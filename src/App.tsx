@@ -532,7 +532,7 @@ const buildPos=(st,norms)=>({
     const nd=(norms||[]).find(n=>n.id===Number(r.normId));
     return {id:uid(),normId:r.normId,qty:r.qty,bind:r.bind??(nd?.bind||"")};
   }),
-  plotterOps:(st?.plotterOps||[]).map(r=>({id:uid(),opId:r.opId,qty:r.qty})),
+  plotterOps:[],
   fresas:(st?.fresas||[]).map(r=>({id:uid(),priceId:r.priceId||"",meters:r.meters||"",formula:r.formula?{...r.formula}:null})),
   useJA:!!st?.useJA,
   ja:{board_height:st?.jaDefaults?.board_height||60},
@@ -566,7 +566,6 @@ const calcPos=(pos,materials,norms,hourRate,fresaPL,plotterOpsList,jaCfg)=>{
 // ── Станки внутри позиции ────────────────────────────────────────────────────
 function PosStanki({pos,fresaPL,plotterOpsList,updPos}){
   const binds=useContext(BindContext);
-  const inferredParameters=()=>[...new Set([...stMats.map(r=>r.bind),...stNorms.map(r=>r.bind??norms.find(n=>n.id===Number(r.normId))?.bind),...stFresas.flatMap(r=>Object.entries(r.formula||{}).filter(([,v])=>Number(v)).map(([key])=>key)),...(useJA?["area","perimeter","letters"]:[])].filter(Boolean))];
   const fresaGroups=[...new Set(fresaPL.map(x=>x.group))];
   const addFresa=()=>updPos(p=>({...p,fresas:[...(p.fresas||[]),{id:uid(),priceId:fresaPL[0]?.id||"",meters:"",formula:null}]}));
   const delFresa=fid=>updPos(p=>({...p,fresas:(p.fresas||[]).filter(f=>f.id!==fid)}));
@@ -729,16 +728,26 @@ function OrderEditor({employees,specEquipment,order,signTypes,materials,norms,ho
   const [newPositionName,setNewPositionName]=useState("");
 
   const updPos=(id,fn)=>setPositions(p=>p.map(x=>x.id===id?fn(x):x));
-  const addPos=st=>{const pos=cleanPositionParameters(buildPos(st,norms),binds,fresaPL); pos.positionParameters=st.positionParameters??[...new Set([...pos.mats.map(r=>r.bind),...pos.ops.map(r=>r.bind),...pos.fresas.flatMap(r=>Object.entries(r.formula||{}).filter(([,v])=>Number(v)).map(([key])=>key)),...(pos.useJA?["area","perimeter","letters"]:[])].filter(Boolean))];setPositions(p=>[{...pos,name:newPositionName.trim()||pos.name,expanded:true},...p.map(existing=>({...existing,expanded:false}))]);setNewPositionName("");setShowModal(false);};
+  const syncMaterialCutting=pos=>{
+    const generated=pos.mats.flatMap(row=>{
+      const material=materials.find(m=>String(m.id)===String(row.matId));
+      const price=material?.category==="Листовой"&&fresaPL.find(p=>p.id===material.cuttingPriceId);
+      if(!price)return [];
+      const existing=(pos.fresas||[]).find(f=>f.sourceMaterialRowId===row.id&&f.priceId===price.id);
+      return [existing||{id:uid(),sourceMaterialRowId:row.id,priceId:price.id,meters:"",formula:{perimeter:1}}];
+    });
+    return {...pos,fresas:[...(pos.fresas||[]).filter(f=>!f.sourceMaterialRowId),...generated],positionParameters:generated.length&&pos.positionParameters&&!pos.positionParameters.includes("perimeter")?[...pos.positionParameters,"perimeter"]:pos.positionParameters};
+  };
+  const addPos=st=>{const pos=cleanPositionParameters(buildPos(st,norms),binds,fresaPL); pos.positionParameters=st.positionParameters??[...new Set([...pos.mats.map(r=>r.bind),...pos.ops.map(r=>r.bind),...pos.fresas.flatMap(r=>Object.entries(r.formula||{}).filter(([,v])=>Number(v)).map(([key])=>key)),...(pos.useJA?["area","perimeter","letters"]:[])].filter(Boolean))];const prepared=syncMaterialCutting(pos);setPositions(p=>[{...prepared,name:newPositionName.trim()||pos.name,expanded:true},...p.map(existing=>({...existing,expanded:false}))]);setNewPositionName("");setShowModal(false);};
   const delPos=id=>setPositions(p=>p.filter(x=>x.id!==id));
   const toggleExp=id=>updPos(id,x=>({...x,expanded:!x.expanded}));
   const setField=(pid,field,v)=>updPos(pid,x=>({...x,[field]:v}));
 
   const frameMaterials=materials.filter(m=>m.category==="Профильная труба");
   const addFrame=id=>{if(!frameMaterials.length)return;updPos(id,x=>({...x,mats:[...x.mats,{id:uid(),matId:frameMaterials[0]?.id,qty:0,note:"Рама — расход трубы, м",bind:"",frame:true}]}));};
-  const addMat=id=>updPos(id,x=>({...x,mats:[...x.mats,{id:uid(),matId:materials[0]?.id,qty:1,note:"",bind:""}]}));
-  const delMat=(pid,mid)=>updPos(pid,x=>({...x,mats:x.mats.filter(m=>m.id!==mid)}));
-  const updMat=(pid,mid,f,v)=>updPos(pid,x=>({...x,mats:x.mats.map(m=>m.id===mid?{...m,[f]:v,...(f==="matId"?{color:materials.find(x=>x.id===Number(v))?.color??""}:{})}:m)}));
+  const addMat=id=>updPos(id,x=>syncMaterialCutting({...x,mats:[...x.mats,{id:uid(),matId:materials[0]?.id,qty:1,note:"",bind:""}]}));
+  const delMat=(pid,mid)=>updPos(pid,x=>syncMaterialCutting({...x,mats:x.mats.filter(m=>m.id!==mid)}));
+  const updMat=(pid,mid,f,v)=>updPos(pid,x=>{const next={...x,mats:x.mats.map(m=>m.id===mid?{...m,[f]:v,...(f==="matId"?{color:materials.find(x=>String(x.id)===String(v))?.color??""}:{})}:m)};return f==="matId"?syncMaterialCutting(next):next;});
 
   const addOp=id=>updPos(id,x=>({...x,ops:[...x.ops,{id:uid(),normId:norms[0]?.id,qty:1,bind:norms[0]?.bind||""}]}));
   const delOp=(pid,oid)=>updPos(pid,x=>({...x,ops:x.ops.filter(o=>o.id!==oid)}));
@@ -1162,7 +1171,6 @@ function SignTypeEditor({st,materials,norms,fresaPL,plotterOpsList,onSave,onCanc
   const [form,setForm]=useState({name:st?.name||"",description:st?.description||"",color:st?.color||"accent"});
   const [stMats,setStMats]=useState(st?.materials||[]);
   const [stNorms,setStNorms]=useState(st?.norms||[]);
-  const [stPlotter,setStPlotter]=useState(st?.plotterOps||[]);
   const [stFresas,setStFresas]=useState(st?.fresas||[]);
   const [selectedParameters,setSelectedParameters]=useState(st?.positionParameters ?? null);
   const [useJA,setUseJA]=useState(!!st?.useJA);
@@ -1218,18 +1226,6 @@ function SignTypeEditor({st,materials,norms,fresaPL,plotterOpsList,onSave,onCanc
 
         <div style={{background:T.bg2,borderRadius:10,border:`1px solid ${T.border}`,padding:"12px 14px"}}>
           <div style={{fontSize:12,fontWeight:600,color:T.textSub,marginBottom:10}}>Станки (шаблон)</div>
-          <div style={{fontSize:11,color:T.textMuted,marginBottom:6,textTransform:"uppercase",letterSpacing:.7,fontWeight:600}}>⬡ Плоттер</div>
-          {stPlotter.map((r,i)=>(
-            <div key={i} style={{display:"grid",gridTemplateColumns:"1fr 120px 30px",gap:8,marginBottom:6,alignItems:"center"}}>
-              <select value={r.opId} onChange={e=>setStPlotter(p=>p.map((x,idx)=>idx===i?{...x,opId:e.target.value}:x))} style={{...SS,fontSize:12}}>
-                {plotterOpsList.map(op=><option key={op.id} value={op.id}>{op.name} ({op.rate} ₽/{op.unit})</option>)}
-              </select>
-              <input type="number" value={r.qty} onChange={e=>setStPlotter(p=>p.map((x,idx)=>idx===i?{...x,qty:e.target.value}:x))} placeholder="кол-во" style={{...IS,fontSize:12}}/>
-              <XBtn onClick={()=>setStPlotter(p=>p.filter((_,idx)=>idx!==i))}/>
-            </div>
-          ))}
-          <Btn variant="sec" onClick={()=>setStPlotter(p=>[...p,{opId:plotterOpsList[0]?.id||"",qty:1}])} style={{height:26,padding:"0 10px",fontSize:11,marginBottom:12}}>+ Операция плоттера</Btn>
-
           <div style={{fontSize:11,color:T.textMuted,marginBottom:6,textTransform:"uppercase",letterSpacing:.7,fontWeight:600}}>⚙ Фреза ЧПУ, лазер и гравировка</div>
           {stFresas.map((r,i)=>{
             const isF=!!r.formula;
@@ -1275,7 +1271,7 @@ function SignTypeEditor({st,materials,norms,fresaPL,plotterOpsList,onSave,onCanc
         </div>
 
         <div style={{display:"flex",gap:10,borderTop:`1px solid ${T.border}`,paddingTop:14}}>
-          <Btn onClick={()=>onSave({...form,positionParameters:selectedParameters??inferredParameters(),materials:stMats,norms:stNorms,plotterOps:stPlotter,fresas:stFresas,useJA,jaDefaults:{board_height:jaBoard}})}>Сохранить</Btn>
+          <Btn onClick={()=>onSave({...form,positionParameters:selectedParameters??inferredParameters(),materials:stMats,norms:stNorms,plotterOps:[],fresas:stFresas,useJA,jaDefaults:{board_height:jaBoard}})}>Сохранить</Btn>
           <Btn variant="sec" onClick={onCancel}>Отмена</Btn>
         </div>
       </div>
@@ -1587,6 +1583,7 @@ export default function App({initialData=null,onSnapshot}){
                   <Inp label="Цена ₽" value={matForm.price} onChange={v=>setMatForm(p=>({...p,price:v}))} type="number" min="0"/>
                   <Inp label="Единица" value={matForm.unit} onChange={v=>setMatForm(p=>({...p,unit:v}))}/>
                   {matForm.category==="Плёнка"&&<Inp label="Цвет / код плёнки" value={matForm.color||""} onChange={v=>setMatForm(p=>({...p,color:v}))} placeholder="Например: 031, красный"/>}
+                  {matForm.category==="Листовой"&&<Sel label="Фрезеровка" value={matForm.cuttingPriceId||""} onChange={v=>setMatForm(p=>({...p,cuttingPriceId:v}))} options={[{value:"",label:"Не выбрана"},...fresaPL.filter(p=>p.unit==="м"||p.unit==="см").map(p=>({value:p.id,label:`${p.group} · ${p.material} — ${p.rate} ₽/${p.unit}`}))]} span={2}/>}
                   <Inp label="Поставщик" value={matForm.supplier} onChange={v=>setMatForm(p=>({...p,supplier:v}))} span={2}/>
                   <div style={{display:"flex",gap:8,alignItems:"end"}}>
                     <Btn onClick={saveMat} style={{flex:1}}>{editMatId?"Сохранить":"Добавить"}</Btn>
@@ -1634,7 +1631,7 @@ export default function App({initialData=null,onSnapshot}){
                         <td style={{...tdS,color:T.textMuted}}>{m.unit}</td>
                         <td style={{...tdS,color:T.textMuted}}>{m.supplier}</td>
                         <td style={{...tdS,whiteSpace:"nowrap"}}>
-                          <Btn variant="sec" onClick={()=>{setMatForm({category:m.category,name:m.name,unit:m.unit,price:m.price,supplier:m.supplier,color:m.color||""});setEditMatId(m.id);}} style={{height:26,padding:"0 8px",fontSize:11,marginRight:4}}>Ред.</Btn>
+                          <Btn variant="sec" onClick={()=>{setMatForm({category:m.category,name:m.name,unit:m.unit,price:m.price,supplier:m.supplier,color:m.color||"",cuttingPriceId:m.cuttingPriceId||""});setEditMatId(m.id);}} style={{height:26,padding:"0 8px",fontSize:11,marginRight:4}}>Ред.</Btn>
                           <button className="del" onClick={()=>setMaterials(p=>p.filter(x=>x.id!==m.id))} style={{height:26,width:26,borderRadius:5,border:`1px solid ${T.border}`,background:"none",color:T.textMuted,fontSize:13}}>×</button>
                         </td>
                       </tr>

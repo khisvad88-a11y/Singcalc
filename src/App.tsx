@@ -566,6 +566,7 @@ const calcPos=(pos,materials,norms,hourRate,fresaPL,plotterOpsList,jaCfg)=>{
 // ── Станки внутри позиции ────────────────────────────────────────────────────
 function PosStanki({pos,fresaPL,plotterOpsList,updPos}){
   const binds=useContext(BindContext);
+  const inferredParameters=()=>[...new Set([...stMats.map(r=>r.bind),...stNorms.map(r=>r.bind??norms.find(n=>n.id===Number(r.normId))?.bind),...stFresas.flatMap(r=>Object.entries(r.formula||{}).filter(([,v])=>Number(v)).map(([key])=>key)),...(useJA?["area","perimeter","letters"]:[])].filter(Boolean))];
   const fresaGroups=[...new Set(fresaPL.map(x=>x.group))];
   const addFresa=()=>updPos(p=>({...p,fresas:[...(p.fresas||[]),{id:uid(),priceId:fresaPL[0]?.id||"",meters:"",formula:null}]}));
   const delFresa=fid=>updPos(p=>({...p,fresas:(p.fresas||[]).filter(f=>f.id!==fid)}));
@@ -728,7 +729,7 @@ function OrderEditor({employees,specEquipment,order,signTypes,materials,norms,ho
   const [newPositionName,setNewPositionName]=useState("");
 
   const updPos=(id,fn)=>setPositions(p=>p.map(x=>x.id===id?fn(x):x));
-  const addPos=st=>{const pos=cleanPositionParameters(buildPos(st,norms),binds,fresaPL);setPositions(p=>[{...pos,name:newPositionName.trim()||pos.name,expanded:true},...p.map(existing=>({...existing,expanded:false}))]);setNewPositionName("");setShowModal(false);};
+  const addPos=st=>{const pos=cleanPositionParameters(buildPos(st,norms),binds,fresaPL); pos.positionParameters=st.positionParameters??[...new Set([...pos.mats.map(r=>r.bind),...pos.ops.map(r=>r.bind),...pos.fresas.flatMap(r=>Object.entries(r.formula||{}).filter(([,v])=>Number(v)).map(([key])=>key)),...(pos.useJA?["area","perimeter","letters"]:[])].filter(Boolean))];setPositions(p=>[{...pos,name:newPositionName.trim()||pos.name,expanded:true},...p.map(existing=>({...existing,expanded:false}))]);setNewPositionName("");setShowModal(false);};
   const delPos=id=>setPositions(p=>p.filter(x=>x.id!==id));
   const toggleExp=id=>updPos(id,x=>({...x,expanded:!x.expanded}));
   const setField=(pid,field,v)=>updPos(pid,x=>({...x,[field]:v}));
@@ -790,6 +791,7 @@ function OrderEditor({employees,specEquipment,order,signTypes,materials,norms,ho
           {positions.map((pos,pi)=>{
             const c=CM[pos.signTypeColor]||CM.accent;
             const cost=calcs[pi];
+            const visibleBinds=pos.positionParameters?binds.filter(b=>pos.positionParameters.includes(b.key)):binds;
             const isNeon=pos.isNeon||Number(pos.signTypeId)===7||/неон/i.test(pos.signTypeName||"");
             return(
               <div key={pos.id} style={{border:`1px solid ${T.border}`,borderRadius:12,overflow:"hidden"}}>
@@ -822,20 +824,20 @@ function OrderEditor({employees,specEquipment,order,signTypes,materials,norms,ho
                       <Inp label="Название позиции" value={pos.name??pos.signTypeName} onChange={v=>setField(pos.id,"name",v)} placeholder="Введите название позиции"/>
                       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(120px,1fr))",gap:12,alignItems:"end"}}>
                         <Inp label="Кол-во" value={pos.qty} onChange={v=>setField(pos.id,"qty",v)} type="number" min="1"/>
-                        {(binds.some(b=>b.key==="area")||pos.useJA)&&<Inp label={bindLabel("area",binds)} value={pos.area} onChange={v=>setField(pos.id,"area",v)} type="number" min="0" step="0.01" suffix={binds.find(b=>b.key==="area")?.unit??"м²"}/>}
-                        {(binds.some(b=>b.key==="perimeter")||pos.useJA)&&<Inp label={bindLabel("perimeter",binds)} value={pos.perimeter} onChange={v=>setField(pos.id,"perimeter",v)} type="number" min="0" step="0.01" suffix={binds.find(b=>b.key==="perimeter")?.unit??"м.п."}/>}
-                        {!isNeon&&binds.some(b=>b.key==="diodes")&&<Inp label={bindLabel("diodes",binds)} value={pos.diodes} onChange={v=>setField(pos.id,"diodes",v)} type="number" min="0" suffix={binds.find(b=>b.key==="diodes")?.unit??"шт"}/>}
+                        {(visibleBinds.some(b=>b.key==="area"))&&<Inp label={bindLabel("area",binds)} value={pos.area} onChange={v=>setField(pos.id,"area",v)} type="number" min="0" step="0.01" suffix={binds.find(b=>b.key==="area")?.unit??"м²"}/>}
+                        {(visibleBinds.some(b=>b.key==="perimeter"))&&<Inp label={bindLabel("perimeter",binds)} value={pos.perimeter} onChange={v=>setField(pos.id,"perimeter",v)} type="number" min="0" step="0.01" suffix={binds.find(b=>b.key==="perimeter")?.unit??"м.п."}/>}
+                        {visibleBinds.some(b=>b.key==="diodes")&&<Inp label={bindLabel("diodes",binds)} value={pos.diodes} onChange={v=>setField(pos.id,"diodes",v)} type="number" min="0" suffix={binds.find(b=>b.key==="diodes")?.unit??"шт"}/>}
                         <div style={{background:T.bg0,borderRadius:10,border:`1px solid ${T.border}`,padding:"8px 12px"}}>
                           <div style={{fontSize:10,color:T.textMuted,textTransform:"uppercase",fontWeight:600,marginBottom:4}}>Стоим. ед.</div>
                           <div style={{fontSize:16,fontWeight:700,color:T.accent}}>{fmt(cost.unitCost)} ₽</div>
                         </div>
                       </div>
                       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(160px,1fr))",gap:12}}>
-                        {!isNeon&&(binds.some(b=>b.key==="letters")||pos.useJA)&&<Inp label={bindLabel("letters",binds)} value={pos.letters||""} onChange={v=>setField(pos.id,"letters",v)} type="number" min="0" suffix={binds.find(b=>b.key==="letters")?.unit??"шт"}/>}
-                        {(binds.some(b=>b.key==="neonPerimeter"))&&<Inp label={bindLabel("neonPerimeter",binds)} value={pos.neonPerimeter||""} onChange={v=>setField(pos.id,"neonPerimeter",v)} type="number" min="0" step="0.01" suffix={binds.find(b=>b.key==="neonPerimeter")?.unit??"м.п."}/>}
-                        {(binds.some(b=>b.key==="elements"))&&<Inp label={bindLabel("elements",binds)} value={pos.elements||""} onChange={v=>setField(pos.id,"elements",v)} type="number" min="0" suffix={binds.find(b=>b.key==="elements")?.unit??"шт"}/>}
+                        {(visibleBinds.some(b=>b.key==="letters"))&&<Inp label={bindLabel("letters",binds)} value={pos.letters||""} onChange={v=>setField(pos.id,"letters",v)} type="number" min="0" suffix={binds.find(b=>b.key==="letters")?.unit??"шт"}/>}
+                        {(visibleBinds.some(b=>b.key==="neonPerimeter"))&&<Inp label={bindLabel("neonPerimeter",binds)} value={pos.neonPerimeter||""} onChange={v=>setField(pos.id,"neonPerimeter",v)} type="number" min="0" step="0.01" suffix={binds.find(b=>b.key==="neonPerimeter")?.unit??"м.п."}/>}
+                        {(visibleBinds.some(b=>b.key==="elements"))&&<Inp label={bindLabel("elements",binds)} value={pos.elements||""} onChange={v=>setField(pos.id,"elements",v)} type="number" min="0" suffix={binds.find(b=>b.key==="elements")?.unit??"шт"}/>}
                       </div>
-                      {binds.some(b=>b.key.startsWith("custom_"))&&<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(160px,1fr))",gap:12}}>{binds.filter(b=>b.key.startsWith("custom_")).map(b=><Inp key={b.key} label={b.label} value={pos[b.key]??""} onChange={v=>setField(pos.id,b.key,v)} type="number" min="0" step="0.01" suffix={b.unit}/>)}</div>}
+                      {visibleBinds.some(b=>b.key.startsWith("custom_"))&&<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(160px,1fr))",gap:12}}>{visibleBinds.filter(b=>b.key.startsWith("custom_")).map(b=><Inp key={b.key} label={b.label} value={pos[b.key]??""} onChange={v=>setField(pos.id,b.key,v)} type="number" min="0" step="0.01" suffix={b.unit}/>)}</div>}
                       <div style={{fontSize:11,color:T.textMuted}}>Эти параметры подставляются в строки материалов, операций и формулы фрезеровки с привязкой ⊡.</div>
                     </div>
 
@@ -1167,8 +1169,10 @@ function SignTypeEditor({st,materials,norms,fresaPL,plotterOpsList,onSave,onCanc
   const [stNorms,setStNorms]=useState(st?.norms||[]);
   const [stPlotter,setStPlotter]=useState(st?.plotterOps||[]);
   const [stFresas,setStFresas]=useState(st?.fresas||[]);
+  const [selectedParameters,setSelectedParameters]=useState(st?.positionParameters ?? null);
   const [useJA,setUseJA]=useState(!!st?.useJA);
   const [jaBoard,setJaBoard]=useState(st?.jaDefaults?.board_height||60);
+  const inferredParameters=()=>[...new Set([...stMats.map(r=>r.bind),...stNorms.map(r=>r.bind??norms.find(n=>n.id===Number(r.normId))?.bind),...stFresas.flatMap(r=>Object.entries(r.formula||{}).filter(([,v])=>Number(v)).map(([key])=>key)),...(useJA?["area","perimeter","letters"]:[])].filter(Boolean))];
   const fresaGroups=[...new Set(fresaPL.map(x=>x.group))];
   useEffect(()=>{
     setStMats(rows=>cleanTemplateParameters({materials:rows},binds).materials);
@@ -1181,6 +1185,7 @@ function SignTypeEditor({st,materials,norms,fresaPL,plotterOpsList,onSave,onCanc
     <Card>
       <CH title={st?"Редактирование типа":"Новый тип вывески"} action={st&&onDelete&&<button className="del" onClick={onDelete} style={{height:28,padding:"0 10px",border:`1px solid ${T.border}`,borderRadius:6,background:"none",color:T.textSub,fontSize:12}}>Удалить тип</button>}/>
       <div style={{padding:"16px 18px",display:"flex",flexDirection:"column",gap:16}}>
+        <div><div style={{fontSize:12,fontWeight:600,marginBottom:8}}>Параметры позиции для этого типа</div><div style={{display:"flex",flexWrap:"wrap",gap:12}}>{binds.filter(b=>b.key).map(b=><label key={b.key} style={{fontSize:12}}><input type="checkbox" checked={(selectedParameters??inferredParameters()).includes(b.key)} onChange={e=>setSelectedParameters(current=>{const selected=current??inferredParameters();return e.target.checked?[...selected,b.key]:selected.filter(key=>key!==b.key);})}/> {b.label}</label>)}</div></div>
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14}}>
           <Inp label="Название" value={form.name} onChange={v=>setForm(p=>({...p,name:v}))} placeholder="Объёмные буквы..." span={2}/>
           <Inp label="Описание" value={form.description} onChange={v=>setForm(p=>({...p,description:v}))} span={2}/>
@@ -1275,7 +1280,7 @@ function SignTypeEditor({st,materials,norms,fresaPL,plotterOpsList,onSave,onCanc
         </div>
 
         <div style={{display:"flex",gap:10,borderTop:`1px solid ${T.border}`,paddingTop:14}}>
-          <Btn onClick={()=>onSave({...form,materials:stMats,norms:stNorms,plotterOps:stPlotter,fresas:stFresas,useJA,jaDefaults:{board_height:jaBoard}})}>Сохранить</Btn>
+          <Btn onClick={()=>onSave({...form,positionParameters:selectedParameters??inferredParameters(),materials:stMats,norms:stNorms,plotterOps:stPlotter,fresas:stFresas,useJA,jaDefaults:{board_height:jaBoard}})}>Сохранить</Btn>
           <Btn variant="sec" onClick={onCancel}>Отмена</Btn>
         </div>
       </div>

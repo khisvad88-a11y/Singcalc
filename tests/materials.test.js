@@ -31,3 +31,13 @@ test('non-film materials and missing material references keep existing aggregati
   assert.equal(totals[0].qty,9);
   assert.equal(materialTitle(totals[0].m,totals[0].color),'ПВХ');
 });
+
+test('sheet cutting suggestion matches material and thickness and excludes laser', async () => {
+  const {suggestedCuttingPrice}=await import('../src/materials.js');
+  const prices=[{id:'pvc',group:'Фреза ЧПУ · Резка',material:'Фреза - ПВХ 1 - 6 мм',unit:'м'}, {id:'pvc8',group:'Фреза ЧПУ · Резка',material:'Фреза - ПВХ 8 - 10 мм',unit:'м'}, {id:'laser',group:'Лазер · Резка',material:'Лазер - ПВХ 1 - 6 мм',unit:'м'}, {id:'acrylic',group:'Фреза ЧПУ · Резка',material:'Фреза - Оргстекло 1 - 5 мм',unit:'м'}];
+  assert.equal(suggestedCuttingPrice({category:'Листовой',name:'ПВХ 5 мм'},prices)?.id,'pvc');
+  assert.equal(suggestedCuttingPrice({category:'Листовой',name:'ПВХ 8 мм'},prices)?.id,'pvc8');
+  assert.equal(suggestedCuttingPrice({category:'Листовой',name:'Акрил 3мм'},prices)?.id,'acrylic');
+  assert.equal(suggestedCuttingPrice({category:'Листовой',name:'ПВХ 7 мм'},prices),null);
+  assert.equal(suggestedCuttingPrice({category:'Листовой',name:'Поликарбонат 3 мм'},prices),null);
+});

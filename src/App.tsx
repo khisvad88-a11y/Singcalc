@@ -4,7 +4,7 @@ import SignTypeIcon from "./SignTypeIcon";
 import {orderedIds} from "./interface-settings.js";
 import { InterfaceContext, useInterfaceEditor, InterfaceToolbar, EditableText, EditableHeading, EditableLayout } from "./InterfaceEditor";
 import { DEFAULT_JA_CONFIG, BOARD_HEIGHTS, calcJA, jaFormulaRows } from "./liquid-acrylic.js";
-import { isFilmMaterial, materialTitle, aggregateMaterials } from "./materials.js";
+import { isFilmMaterial, materialTitle, aggregateMaterials, suggestedCuttingPrice } from "./materials.js";
 import { restoreParameters, cleanTemplateParameters, cleanPositionParameters } from "./parameters.js";
 
 const T={bg0:"#0F1117",bg1:"#181C25",bg2:"#1E2332",bg3:"#252A3A",border:"#2C3348",borderLight:"#353D56",text:"#E8EAF0",textSub:"#7C85A0",textMuted:"#4A5268",accent:"#4F7EF7",accentDim:"#1E2D5A",accentHover:"#6B95FF",green:"#2ECC8F",greenDim:"#0D3526",amber:"#F5A623",amberDim:"#3A2800",red:"#E05C5C",redDim:"#3A1515",purple:"#9B7FF5",purpleDim:"#261E48"};
@@ -730,7 +730,8 @@ function OrderEditor({employees,specEquipment,order,signTypes,materials,norms,ho
   const syncMaterialCutting=pos=>{
     const generated=pos.mats.flatMap(row=>{
       const material=materials.find(m=>String(m.id)===String(row.matId));
-      const price=material?.category==="Листовой"&&fresaPL.find(p=>p.id===material.cuttingPriceId);
+      const selectedId=material?.cuttingPriceId ?? suggestedCuttingPrice(material,fresaPL)?.id;
+      const price=material?.category==="Листовой"&&fresaPL.find(p=>p.id===selectedId);
       if(!price)return [];
       const existing=(pos.fresas||[]).find(f=>f.sourceMaterialRowId===row.id&&f.priceId===price.id);
       return [existing||{id:uid(),sourceMaterialRowId:row.id,priceId:price.id,meters:"",formula:{perimeter:1}}];
@@ -1582,7 +1583,7 @@ export default function App({initialData=null,onSnapshot}){
                   <Inp label="Цена ₽" value={matForm.price} onChange={v=>setMatForm(p=>({...p,price:v}))} type="number" min="0"/>
                   <Inp label="Единица" value={matForm.unit} onChange={v=>setMatForm(p=>({...p,unit:v}))}/>
                   {matForm.category==="Плёнка"&&<Inp label="Цвет / код плёнки" value={matForm.color||""} onChange={v=>setMatForm(p=>({...p,color:v}))} placeholder="Например: 031, красный"/>}
-                  {matForm.category==="Листовой"&&<Sel label="Фрезеровка" value={matForm.cuttingPriceId||""} onChange={v=>setMatForm(p=>({...p,cuttingPriceId:v}))} options={[{value:"",label:"Не выбрана"},...fresaPL.filter(p=>p.unit==="м"||p.unit==="см").map(p=>({value:p.id,label:`${p.group} · ${p.material} — ${p.rate} ₽/${p.unit}`}))]} span={2}/>}
+                  {matForm.category==="Листовой"&&<Sel label="Фрезеровка" value={matForm.cuttingPriceId||""} onChange={v=>setMatForm(p=>({...p,cuttingPriceId:v}))} options={[{value:"",label:"Не выбрана"},...fresaPL.filter(p=>/^фреза\s*чпу\s*·\s*резка$/i.test(p.group||"")&&p.unit==="м").map(p=>({value:p.id,label:`${p.group} · ${p.material} — ${p.rate} ₽/${p.unit}`}))]} span={2}/>}
                   <Inp label="Поставщик" value={matForm.supplier} onChange={v=>setMatForm(p=>({...p,supplier:v}))} span={2}/>
                   <div style={{display:"flex",gap:8,alignItems:"end"}}>
                     <Btn onClick={saveMat} style={{flex:1}}>{editMatId?"Сохранить":"Добавить"}</Btn>
@@ -1630,7 +1631,7 @@ export default function App({initialData=null,onSnapshot}){
                         <td style={{...tdS,color:T.textMuted}}>{m.unit}</td>
                         <td style={{...tdS,color:T.textMuted}}>{m.supplier}</td>
                         <td style={{...tdS,whiteSpace:"nowrap"}}>
-                          <Btn variant="sec" onClick={()=>{setMatForm({category:m.category,name:m.name,unit:m.unit,price:m.price,supplier:m.supplier,color:m.color||"",cuttingPriceId:m.cuttingPriceId||""});setEditMatId(m.id);}} style={{height:26,padding:"0 8px",fontSize:11,marginRight:4}}>Ред.</Btn>
+                          <Btn variant="sec" onClick={()=>{setMatForm({category:m.category,name:m.name,unit:m.unit,price:m.price,supplier:m.supplier,color:m.color||"",cuttingPriceId:m.cuttingPriceId??suggestedCuttingPrice(m,fresaPL)?.id??""});setEditMatId(m.id);}} style={{height:26,padding:"0 8px",fontSize:11,marginRight:4}}>Ред.</Btn>
                           <button className="del" onClick={()=>setMaterials(p=>p.filter(x=>x.id!==m.id))} style={{height:26,width:26,borderRadius:5,border:`1px solid ${T.border}`,background:"none",color:T.textMuted,fontSize:13}}>×</button>
                         </td>
                       </tr>

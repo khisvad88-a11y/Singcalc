@@ -1,7 +1,10 @@
 
 import { useState, useRef, useEffect, createContext, useContext } from "react";
+import SignTypeIcon from "./SignTypeIcon";
+import {orderedIds} from "./interface-settings.js";
+import { InterfaceContext, useInterfaceEditor, InterfaceToolbar, EditableText, EditableHeading, EditableLayout } from "./InterfaceEditor";
 import { DEFAULT_JA_CONFIG, BOARD_HEIGHTS, calcJA, jaFormulaRows } from "./liquid-acrylic.js";
-import { isFilmMaterial, materialTitle, aggregateMaterials } from "./materials.js";
+import { isFilmMaterial, materialTitle, aggregateMaterials, suggestedCuttingPrice } from "./materials.js";
 import { restoreParameters, cleanTemplateParameters, cleanPositionParameters } from "./parameters.js";
 
 const T={bg0:"#0F1117",bg1:"#181C25",bg2:"#1E2332",bg3:"#252A3A",border:"#2C3348",borderLight:"#353D56",text:"#E8EAF0",textSub:"#7C85A0",textMuted:"#4A5268",accent:"#4F7EF7",accentDim:"#1E2D5A",accentHover:"#6B95FF",green:"#2ECC8F",greenDim:"#0D3526",amber:"#F5A623",amberDim:"#3A2800",red:"#E05C5C",redDim:"#3A1515",purple:"#9B7FF5",purpleDim:"#261E48"};
@@ -412,7 +415,6 @@ const applySignTypeOrder=(rows,order)=>{
 
 const normalizeMaterialCategory=category=>["металл","пвх","композит","акрил","пэт"].includes((category||"").trim().toLowerCase())?"Листовой":(category||"Прочее").trim();
 const CATS=["Листовой","Профильная труба","LED","Электрика","Клейкие ленты","Плёнка","Крепёж","Прочее"];
-const TYPE_COLORS=["accent","green","amber","purple"];
 const SPETSTEKHNIKA=[{key:"lift",label:"Автовышка",icon:"🚒",rate:3500,minHours:4},{key:"crane",label:"Кран",icon:"🏗",rate:6000,minHours:4},{key:"truck",label:"Самогруз",icon:"🚛",rate:2500,minHours:4}];
 const positionInstallationCost=pos=>(Number(pos.mountCost)||0)*Math.max(0,Number(pos.qty)||0);
 const profitabilityFactor=percent=>1/(1-Math.min(99.99,Math.max(0,Number(percent)||0))/100);
@@ -442,13 +444,13 @@ function ImpBtn({onImport,label}){
 
 const Dot=({col="accent"})=>{const c=CM[col]||CM.accent;return <span style={{display:"inline-block",width:7,height:7,borderRadius:"50%",background:c.dot,flexShrink:0}}/>;};
 const Tag=({col="accent",children})=>{const c=CM[col]||CM.accent;return <span style={{display:"inline-flex",alignItems:"center",gap:5,background:c.dim,color:c.text,fontSize:11,padding:"2px 8px",borderRadius:20,fontWeight:500}}><Dot col={col}/>{children}</span>;};
-const F=({label,children,span})=>(<div style={{display:"flex",flexDirection:"column",gap:4,gridColumn:span?`span ${span}`:undefined}}>{label&&<label style={{fontSize:11,color:T.textMuted,textTransform:"uppercase",letterSpacing:.8,fontWeight:600}}>{label}</label>}{children}</div>);
+const F=({label,children,span})=>(<div style={{display:"flex",flexDirection:"column",gap:4,gridColumn:span?`span ${span}`:undefined}}>{label&&<label style={{fontSize:11,color:T.textMuted,textTransform:"uppercase",letterSpacing:.8,fontWeight:600}}><EditableText id={"label:"+label}>{label}</EditableText></label>}{children}</div>);
 const Inp=({label,value,onChange,type="text",min,step,placeholder,suffix,span,disabled})=>(<F label={label} span={span}><div style={{display:"flex",alignItems:"center",gap:6}}><input type={type} value={value} onChange={e=>onChange(e.target.value)} min={min} step={step} placeholder={placeholder} disabled={disabled} style={{...IS,flex:1,opacity:disabled?.5:1,background:disabled?T.bg1:T.bg2}}/>{suffix&&<span style={{fontSize:12,color:T.textMuted,whiteSpace:"nowrap"}}>{suffix}</span>}</div></F>);
 const Sel=({label,value,onChange,options,span})=>(<F label={label} span={span}><select value={value} onChange={e=>onChange(e.target.value)} style={SS}>{options.map(o=><option key={o.value??o} value={o.value??o}>{o.label??o}</option>)}</select></F>);
 const Btn=({onClick,children,variant="pri",style={}})=>{const vs={pri:{border:"none",background:T.accent,color:"#fff"},sec:{border:`1px solid ${T.border}`,background:"none",color:T.textSub}};return <button className={variant} onClick={onClick} style={{height:38,padding:"0 18px",borderRadius:8,fontSize:13,fontWeight:600,...vs[variant],...style}}>{children}</button>;};
 const XBtn=({onClick})=>(<button className="del" onClick={onClick} style={{height:30,width:30,borderRadius:6,border:`1px solid ${T.border}`,background:"none",color:T.textMuted,fontSize:15,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>×</button>);
 const Card=({children,style={},accent=false})=>(<div style={{background:T.bg1,border:`1px solid ${accent?T.accent:T.border}`,borderRadius:14,...style}}>{children}</div>);
-const CH=({title,action})=>(<div style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"13px 18px",borderBottom:`1px solid ${T.border}`}}><span style={{fontSize:13,fontWeight:600}}>{title}</span>{action}</div>);
+const CH=({title,action})=>(<div style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"13px 18px",borderBottom:`1px solid ${T.border}`}}><span style={{fontSize:14,fontWeight:600}}><EditableHeading title={title}/></span>{action}</div>);
 const MC=({label,value,sub,color})=>(<div style={{background:T.bg2,border:`1px solid ${T.border}`,borderRadius:10,padding:"10px 12px"}}><div style={{fontSize:10,color:T.textMuted,textTransform:"uppercase",letterSpacing:.8,fontWeight:600,marginBottom:5}}>{label}</div><div style={{fontSize:18,fontWeight:700,color:color||T.text}}>{value}</div>{sub&&<div style={{fontSize:10,color:T.textMuted,marginTop:2}}>{sub}</div>}</div>);
 
 const BindSel=({value,onChange})=>{const binds=useContext(BindContext);return (
@@ -530,7 +532,7 @@ const buildPos=(st,norms)=>({
     const nd=(norms||[]).find(n=>n.id===Number(r.normId));
     return {id:uid(),normId:r.normId,qty:r.qty,bind:r.bind??(nd?.bind||"")};
   }),
-  plotterOps:(st?.plotterOps||[]).map(r=>({id:uid(),opId:r.opId,qty:r.qty})),
+  plotterOps:[],
   fresas:(st?.fresas||[]).map(r=>({id:uid(),priceId:r.priceId||"",meters:r.meters||"",formula:r.formula?{...r.formula}:null})),
   useJA:!!st?.useJA,
   ja:{board_height:st?.jaDefaults?.board_height||60},
@@ -565,9 +567,9 @@ const calcPos=(pos,materials,norms,hourRate,fresaPL,plotterOpsList,jaCfg)=>{
 function PosStanki({pos,fresaPL,plotterOpsList,updPos}){
   const binds=useContext(BindContext);
   const fresaGroups=[...new Set(fresaPL.map(x=>x.group))];
-  const addFresa=()=>updPos(p=>({...p,fresas:[...(p.fresas||[]),{id:uid(),priceId:fresaPL[0]?.id||"",meters:"",formula:null}]}));
+  const addFresa=()=>updPos(p=>({...p,positionParameters:p.positionParameters&&!p.positionParameters.includes("perimeter")?[...p.positionParameters,"perimeter"]:p.positionParameters,fresas:[...(p.fresas||[]),{id:uid(),priceId:fresaPL[0]?.id||"",meters:"",formula:{perimeter:1}}]}));
   const delFresa=fid=>updPos(p=>({...p,fresas:(p.fresas||[]).filter(f=>f.id!==fid)}));
-  const patchFresa=(fid,patch)=>updPos(p=>({...p,fresas:(p.fresas||[]).map(f=>f.id===fid?{...f,...patch}:f)}));
+  const patchFresa=(fid,patch)=>updPos(p=>({...p,positionParameters:patch.formula?.perimeter&&p.positionParameters&&!p.positionParameters.includes("perimeter")?[...p.positionParameters,"perimeter"]:p.positionParameters,fresas:(p.fresas||[]).map(f=>f.id===fid?{...f,...patch}:f)}));
   const addPlotter=()=>updPos(p=>({...p,plotterOps:[...(p.plotterOps||[]),{id:uid(),opId:plotterOpsList[0]?.id||"",qty:""}]}));
   const delPlotter=rid=>updPos(p=>({...p,plotterOps:(p.plotterOps||[]).filter(r=>r.id!==rid)}));
   const updPlotter=(rid,field,val)=>updPos(p=>({...p,plotterOps:(p.plotterOps||[]).map(r=>r.id===rid?{...r,[field]:val}:r)}));
@@ -611,7 +613,7 @@ function PosStanki({pos,fresaPL,plotterOpsList,updPos}){
           return(
             <div key={fr.id} style={{marginBottom:8}}>
               <div style={{display:"grid",gridTemplateColumns:"1fr 100px 110px 90px 30px",gap:8,alignItems:"center"}}>
-                <select value={fr.priceId} onChange={e=>patchFresa(fr.id,{priceId:e.target.value,meters:"",formula:null})} style={{...SS,fontSize:12}}>
+                <select value={fr.priceId} onChange={e=>patchFresa(fr.id,{priceId:e.target.value})} style={{...SS,fontSize:12}}>
                   {fresaGroups.map(g=>(
                     <optgroup key={g} label={g}>
                       {fresaPL.filter(x=>x.group===g).map(x=>(<option key={x.id} value={x.id}>{x.material} — {Number(x.rate).toFixed(2)} ₽/{x.unit||"м"}</option>))}
@@ -619,11 +621,10 @@ function PosStanki({pos,fresaPL,plotterOpsList,updPos}){
                   ))}
                 </select>
                 <input type="number" min="0" step="0.1" value={isF?Math.round(mtr*100)/100:fr.meters} disabled={isF} onChange={e=>patchFresa(fr.id,{meters:e.target.value})} aria-label={`Объём, ${pr?.unit||"м"}`} title={`Количество в ${pr?.unit||"м"}`} placeholder={pr?.unit||"м"} style={{...IS,fontSize:12,opacity:isF?.75:1,background:isF?T.bg0:T.bg2,borderColor:isF?T.accent:T.border}}/>
-                <button title="Переключить ввод длины: вручную или по формуле" onClick={()=>isF?patchFresa(fr.id,{formula:null,meters:String(Math.round(mtr*100)/100)}):patchFresa(fr.id,{formula:{}})} style={{height:38,borderRadius:8,border:`1px solid ${isF?T.accent:T.border}`,background:isF?T.accentDim:T.bg2,color:isF?T.accent:T.textSub,fontSize:12}}>{isF?"⊡ Формула":"Вручную"}</button>
+                <button title="Переключить ввод длины: вручную или по периметру" onClick={()=>isF?patchFresa(fr.id,{formula:null,meters:String(Math.round(mtr*100)/100)}):patchFresa(fr.id,{formula:{perimeter:1}})} style={{height:38,borderRadius:8,border:`1px solid ${isF?T.accent:T.border}`,background:isF?T.accentDim:T.bg2,color:isF?T.accent:T.textSub,fontSize:12}}>{isF?(Object.keys(fr.formula).length===1&&Number(fr.formula.perimeter)===1?"⊡ Периметр":"⊡ Формула"):"Вручную"}</button>
                 <div style={{height:38,borderRadius:8,border:`1px solid ${T.border}`,background:T.bg0,display:"flex",alignItems:"center",justifyContent:"flex-end",padding:"0 10px",fontWeight:700,color:fTotal>0?T.amber:T.textMuted,fontSize:13}}>{fTotal>0?`${fmt(fTotal)} ₽`:"—"}</div>
                 <XBtn onClick={()=>delFresa(fr.id)}/>
               </div>
-              {isF&&<div style={{marginTop:6}}><FormulaEdit formula={fr.formula} onChange={f=>patchFresa(fr.id,{formula:f})}/></div>}
               {pr&&<div style={{fontSize:10,color:T.textMuted,marginTop:2,paddingLeft:2}}>{pr.group} · {Number(pr.rate).toFixed(2)} ₽/{pr.unit||"м"}{isF?` · ${fmt2(mtr)} ${pr.unit||"м"} · ${formulaText(fr.formula,binds)}`:""}</div>}
             </div>
           );
@@ -726,16 +727,27 @@ function OrderEditor({employees,specEquipment,order,signTypes,materials,norms,ho
   const [newPositionName,setNewPositionName]=useState("");
 
   const updPos=(id,fn)=>setPositions(p=>p.map(x=>x.id===id?fn(x):x));
-  const addPos=st=>{const pos=cleanPositionParameters(buildPos(st,norms),binds,fresaPL);setPositions(p=>[{...pos,name:newPositionName.trim()||pos.name,expanded:true},...p.map(existing=>({...existing,expanded:false}))]);setNewPositionName("");setShowModal(false);};
+  const syncMaterialCutting=pos=>{
+    const generated=pos.mats.flatMap(row=>{
+      const material=materials.find(m=>String(m.id)===String(row.matId));
+      const selectedId=material?.cuttingPriceId ?? suggestedCuttingPrice(material,fresaPL)?.id;
+      const price=material?.category==="Листовой"&&fresaPL.find(p=>p.id===selectedId);
+      if(!price)return [];
+      const existing=(pos.fresas||[]).find(f=>f.sourceMaterialRowId===row.id&&f.priceId===price.id);
+      return [existing||{id:uid(),sourceMaterialRowId:row.id,priceId:price.id,meters:"",formula:{perimeter:1}}];
+    });
+    return {...pos,fresas:[...(pos.fresas||[]).filter(f=>!f.sourceMaterialRowId),...generated],positionParameters:generated.length&&pos.positionParameters&&!pos.positionParameters.includes("perimeter")?[...pos.positionParameters,"perimeter"]:pos.positionParameters};
+  };
+  const addPos=st=>{const pos=cleanPositionParameters(buildPos(st,norms),binds,fresaPL); pos.positionParameters=st.positionParameters??[...new Set([...pos.mats.map(r=>r.bind),...pos.ops.map(r=>r.bind),...pos.fresas.flatMap(r=>Object.entries(r.formula||{}).filter(([,v])=>Number(v)).map(([key])=>key)),...(pos.useJA?["area","perimeter","letters"]:[])].filter(Boolean))];const prepared=syncMaterialCutting(pos);setPositions(p=>[{...prepared,name:newPositionName.trim()||pos.name,expanded:true},...p.map(existing=>({...existing,expanded:false}))]);setNewPositionName("");setShowModal(false);};
   const delPos=id=>setPositions(p=>p.filter(x=>x.id!==id));
   const toggleExp=id=>updPos(id,x=>({...x,expanded:!x.expanded}));
   const setField=(pid,field,v)=>updPos(pid,x=>({...x,[field]:v}));
 
   const frameMaterials=materials.filter(m=>m.category==="Профильная труба");
   const addFrame=id=>{if(!frameMaterials.length)return;updPos(id,x=>({...x,mats:[...x.mats,{id:uid(),matId:frameMaterials[0]?.id,qty:0,note:"Рама — расход трубы, м",bind:"",frame:true}]}));};
-  const addMat=id=>updPos(id,x=>({...x,mats:[...x.mats,{id:uid(),matId:materials[0]?.id,qty:1,note:"",bind:""}]}));
-  const delMat=(pid,mid)=>updPos(pid,x=>({...x,mats:x.mats.filter(m=>m.id!==mid)}));
-  const updMat=(pid,mid,f,v)=>updPos(pid,x=>({...x,mats:x.mats.map(m=>m.id===mid?{...m,[f]:v,...(f==="matId"?{color:materials.find(x=>x.id===Number(v))?.color??""}:{})}:m)}));
+  const addMat=id=>updPos(id,x=>syncMaterialCutting({...x,mats:[...x.mats,{id:uid(),matId:materials[0]?.id,qty:1,note:"",bind:""}]}));
+  const delMat=(pid,mid)=>updPos(pid,x=>syncMaterialCutting({...x,mats:x.mats.filter(m=>m.id!==mid)}));
+  const updMat=(pid,mid,f,v)=>updPos(pid,x=>{const next={...x,mats:x.mats.map(m=>m.id===mid?{...m,[f]:v,...(f==="matId"?{color:materials.find(x=>String(x.id)===String(v))?.color??""}:{})}:m)};return f==="matId"?syncMaterialCutting(next):next;});
 
   const addOp=id=>updPos(id,x=>({...x,ops:[...x.ops,{id:uid(),normId:norms[0]?.id,qty:1,bind:norms[0]?.bind||""}]}));
   const delOp=(pid,oid)=>updPos(pid,x=>({...x,ops:x.ops.filter(o=>o.id!==oid)}));
@@ -765,14 +777,14 @@ function OrderEditor({employees,specEquipment,order,signTypes,materials,norms,ho
   const doSave=()=>onSave({id:order?.id||uid(),name:name||"Заказ",client,date,markup:Number(markup),pricingMode:"profitability",positions,positionPrices:calcs.map(c=>({unitCost:c.unitCost,total:c.total})),equipmentLabels:Object.fromEntries(specEquipment.map(st=>[st.key,st.label])),mount:{cost:mountCost,deliveryH,specRates,specJobs:Object.fromEntries(specEquipment.map(st=>[st.key,(specJobs[st.key]||[]).map(j=>({...j,hours:billableHours(j.hours,st.minHours)}))]))},allPosCost:Math.round(allPosCost),laborMin:Math.round(allLaborMin),mountTotal:Math.round(mountTotal),grandTotal:Math.round(grandTotal),savedAt:new Date().toLocaleDateString("ru-RU")});
 
   return(
-    <div style={{display:"flex",flexDirection:"column",gap:16}}>
+    <EditableLayout group="order" style={{display:"flex",flexDirection:"column",gap:16}}>
       <div style={{display:"flex",alignItems:"center",gap:12}}>
         <Btn variant="sec" onClick={onCancel} style={{height:34,padding:"0 12px",fontSize:12}}>← Назад</Btn>
         <div style={{fontSize:16,fontWeight:700,flex:1}}>{name||"Новый заказ"}</div>
         <Btn onClick={doSave}>Сохранить заказ</Btn>
       </div>
 
-      <Card>
+      <Card layoutKey="details" layoutLabel="Реквизиты заказа">
         <CH title="Реквизиты заказа"/>
         <div style={{padding:"16px 18px",display:"grid",gridTemplateColumns:"1fr 1fr 1fr 120px",gap:14}}>
           <Inp label="Название" value={name} onChange={setName} placeholder="Вывеска для кафе..." span={2}/>
@@ -781,13 +793,14 @@ function OrderEditor({employees,specEquipment,order,signTypes,materials,norms,ho
         </div>
       </Card>
 
-      <Card>
+      <Card layoutKey="positions" layoutLabel="Позиции">
         <CH title={`Позиции (${positions.length})`} action={<Btn onClick={()=>{setNewPositionName("");setShowModal(true);}} style={{height:30,padding:"0 12px",fontSize:12}}>+ Добавить позицию</Btn>}/>
         <div style={{padding:"12px 18px",display:"flex",flexDirection:"column",gap:10}}>
           {positions.length===0&&<div style={{fontSize:13,color:T.textMuted,padding:"8px 0"}}>Нажмите «Добавить позицию» чтобы начать</div>}
           {positions.map((pos,pi)=>{
             const c=CM[pos.signTypeColor]||CM.accent;
             const cost=calcs[pi];
+            const visibleBinds=pos.positionParameters?binds.filter(b=>pos.positionParameters.includes(b.key)):binds;
             const isNeon=pos.isNeon||Number(pos.signTypeId)===7||/неон/i.test(pos.signTypeName||"");
             return(
               <div key={pos.id} style={{border:`1px solid ${T.border}`,borderRadius:12,overflow:"hidden"}}>
@@ -796,7 +809,7 @@ function OrderEditor({employees,specEquipment,order,signTypes,materials,norms,ho
                   <div style={{flex:1}}>
                     <div style={{fontSize:13,fontWeight:600}}>{pi+1}. {pos.name||pos.signTypeName}</div>
                     <div style={{fontSize:11,color:T.textMuted,marginTop:2,display:"flex",gap:10,flexWrap:"wrap"}}>
-                      <span>{pos.qty} шт</span>
+                      <label onClick={e=>e.stopPropagation()} style={{display:"inline-flex",alignItems:"center",gap:4}}>Кол-во <input aria-label={`Количество позиции ${pos.name||pos.signTypeName}`} type="number" min="1" value={pos.qty} onChange={e=>setField(pos.id,"qty",e.target.value)} style={{...IS,width:68,height:28,padding:"0 6px",fontSize:12}}/> шт</label>
                       {pos.area&&<span>{pos.area} м²</span>}
                       {pos.perimeter&&<span>периметр {pos.perimeter} м</span>}
                       {!isNeon&&pos.letters&&<span>{pos.letters} букв</span>}
@@ -818,22 +831,17 @@ function OrderEditor({employees,specEquipment,order,signTypes,materials,norms,ho
                   <div style={{padding:"14px 18px",display:"flex",flexDirection:"column",gap:16}}>
                     <div style={{display:"flex",flexDirection:"column",gap:12}}>
                       <Inp label="Название позиции" value={pos.name??pos.signTypeName} onChange={v=>setField(pos.id,"name",v)} placeholder="Введите название позиции"/>
-                      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(120px,1fr))",gap:12,alignItems:"end"}}>
-                        <Inp label="Кол-во" value={pos.qty} onChange={v=>setField(pos.id,"qty",v)} type="number" min="1"/>
-                        {(binds.some(b=>b.key==="area")||pos.useJA)&&<Inp label={bindLabel("area",binds)} value={pos.area} onChange={v=>setField(pos.id,"area",v)} type="number" min="0" step="0.01" suffix={binds.find(b=>b.key==="area")?.unit??"м²"}/>}
-                        {(binds.some(b=>b.key==="perimeter")||pos.useJA)&&<Inp label={bindLabel("perimeter",binds)} value={pos.perimeter} onChange={v=>setField(pos.id,"perimeter",v)} type="number" min="0" step="0.01" suffix={binds.find(b=>b.key==="perimeter")?.unit??"м.п."}/>}
-                        {!isNeon&&binds.some(b=>b.key==="diodes")&&<Inp label={bindLabel("diodes",binds)} value={pos.diodes} onChange={v=>setField(pos.id,"diodes",v)} type="number" min="0" suffix={binds.find(b=>b.key==="diodes")?.unit??"шт"}/>}
-                        <div style={{background:T.bg0,borderRadius:10,border:`1px solid ${T.border}`,padding:"8px 12px"}}>
-                          <div style={{fontSize:10,color:T.textMuted,textTransform:"uppercase",fontWeight:600,marginBottom:4}}>Стоим. ед.</div>
-                          <div style={{fontSize:16,fontWeight:700,color:T.accent}}>{fmt(cost.unitCost)} ₽</div>
-                        </div>
+                      <div className="position-parameters">
+                        {(visibleBinds.some(b=>b.key==="area"))&&<Inp label={bindLabel("area",binds)} value={pos.area} onChange={v=>setField(pos.id,"area",v)} type="number" min="0" step="0.01" suffix={binds.find(b=>b.key==="area")?.unit??"м²"}/>}
+                        {(visibleBinds.some(b=>b.key==="perimeter"))&&<Inp label={bindLabel("perimeter",binds)} value={pos.perimeter} onChange={v=>setField(pos.id,"perimeter",v)} type="number" min="0" step="0.01" suffix={binds.find(b=>b.key==="perimeter")?.unit??"м.п."}/>}
+                        {visibleBinds.some(b=>b.key==="diodes")&&<Inp label={bindLabel("diodes",binds)} value={pos.diodes} onChange={v=>setField(pos.id,"diodes",v)} type="number" min="0" suffix={binds.find(b=>b.key==="diodes")?.unit??"шт"}/>}
+
+                        {(visibleBinds.some(b=>b.key==="letters"))&&<Inp label={bindLabel("letters",binds)} value={pos.letters||""} onChange={v=>setField(pos.id,"letters",v)} type="number" min="0" suffix={binds.find(b=>b.key==="letters")?.unit??"шт"}/>}
+                        {(visibleBinds.some(b=>b.key==="neonPerimeter"))&&<Inp label={bindLabel("neonPerimeter",binds)} value={pos.neonPerimeter||""} onChange={v=>setField(pos.id,"neonPerimeter",v)} type="number" min="0" step="0.01" suffix={binds.find(b=>b.key==="neonPerimeter")?.unit??"м.п."}/>}
+                        {(visibleBinds.some(b=>b.key==="elements"))&&<Inp label={bindLabel("elements",binds)} value={pos.elements||""} onChange={v=>setField(pos.id,"elements",v)} type="number" min="0" suffix={binds.find(b=>b.key==="elements")?.unit??"шт"}/>}
+                      {visibleBinds.filter(b=>b.key.startsWith("custom_")).map(b=><Inp key={b.key} label={b.label} value={pos[b.key]??""} onChange={v=>setField(pos.id,b.key,v)} type="number" min="0" step="0.01" suffix={b.unit}/>)}
+                        <div style={{background:T.bg0,borderRadius:10,border:`1px solid ${T.border}`,padding:"8px 12px",minWidth:0}}><div style={{fontSize:10,color:T.textMuted,textTransform:"uppercase",fontWeight:600,marginBottom:4}}>Стоим. ед.</div><div style={{fontSize:16,fontWeight:700,color:T.accent,overflowWrap:"anywhere"}}>{fmt(cost.unitCost)} ₽</div></div>
                       </div>
-                      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(160px,1fr))",gap:12}}>
-                        {!isNeon&&(binds.some(b=>b.key==="letters")||pos.useJA)&&<Inp label={bindLabel("letters",binds)} value={pos.letters||""} onChange={v=>setField(pos.id,"letters",v)} type="number" min="0" suffix={binds.find(b=>b.key==="letters")?.unit??"шт"}/>}
-                        {(binds.some(b=>b.key==="neonPerimeter"))&&<Inp label={bindLabel("neonPerimeter",binds)} value={pos.neonPerimeter||""} onChange={v=>setField(pos.id,"neonPerimeter",v)} type="number" min="0" step="0.01" suffix={binds.find(b=>b.key==="neonPerimeter")?.unit??"м.п."}/>}
-                        {(binds.some(b=>b.key==="elements"))&&<Inp label={bindLabel("elements",binds)} value={pos.elements||""} onChange={v=>setField(pos.id,"elements",v)} type="number" min="0" suffix={binds.find(b=>b.key==="elements")?.unit??"шт"}/>}
-                      </div>
-                      {binds.some(b=>b.key.startsWith("custom_"))&&<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(160px,1fr))",gap:12}}>{binds.filter(b=>b.key.startsWith("custom_")).map(b=><Inp key={b.key} label={b.label} value={pos[b.key]??""} onChange={v=>setField(pos.id,b.key,v)} type="number" min="0" step="0.01" suffix={b.unit}/>)}</div>}
                       <div style={{fontSize:11,color:T.textMuted}}>Эти параметры подставляются в строки материалов, операций и формулы фрезеровки с привязкой ⊡.</div>
                     </div>
 
@@ -844,7 +852,7 @@ function OrderEditor({employees,specEquipment,order,signTypes,materials,norms,ho
                       </div>
                       {pos.mats.filter(m=>!m.frame).length===0&&<div style={{fontSize:12,color:T.textMuted}}>Нет материалов</div>}
                       {pos.mats.filter(m=>!m.frame).map(m=>(
-                        <div key={m.id} style={{display:"grid",gridTemplateColumns:"1fr 100px 150px 110px 30px",gap:8,marginBottom:6,alignItems:"center"}}>
+                        <div key={m.id} style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) 75px 150px 110px 30px",gap:8,marginBottom:6,alignItems:"center"}}>
                           <div style={{minWidth:0}}><select value={m.matId} onChange={e=>updMat(pos.id,m.id,"matId",e.target.value)} style={{...SS,fontSize:12}}>
                             {materials.map(x=><option key={x.id} value={x.id}>{materialTitle(x)} — {x.price.toLocaleString("ru-RU")} ₽/{x.unit}</option>)}
                           </select>
@@ -931,7 +939,7 @@ function OrderEditor({employees,specEquipment,order,signTypes,materials,norms,ho
         </div>
       </Card>
 
-      <Card>
+      <Card layoutKey="installation" layoutLabel="🔧 Монтаж и доставка">
         <CH title="🔧 Монтаж и доставка"/>
         <div style={{padding:"16px 18px",display:"flex",flexDirection:"column",gap:16}}>
           <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14}}>
@@ -976,7 +984,7 @@ function OrderEditor({employees,specEquipment,order,signTypes,materials,norms,ho
         </div>
       </Card>
 
-      <Card>
+      <Card layoutKey="materials" layoutLabel="Итоговый перечень материалов">
         <CH title={`Итоговый перечень материалов (${matTotals.length})`} action={matTotals.length>0&&(
           <button className="sec" onClick={exportMatTotals} style={{height:30,padding:"0 12px",borderRadius:8,border:`1px solid ${T.border}`,background:"none",color:T.textSub,fontSize:12}}>⬇ Экспорт CSV</button>
         )}/>
@@ -1017,7 +1025,7 @@ function OrderEditor({employees,specEquipment,order,signTypes,materials,norms,ho
         </div>
       </Card>
 
-      <Card accent={grandTotal>0}>
+      <Card layoutKey="totals" layoutLabel="Итого" accent={grandTotal>0}>
         <CH title="Итого по заказу"/>
         <div style={{padding:"16px 18px"}}>
           <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr 110px 1fr",gap:12,marginBottom:14,alignItems:"end"}}>
@@ -1055,7 +1063,7 @@ function OrderEditor({employees,specEquipment,order,signTypes,materials,norms,ho
           </div>
         </div>
       )}
-    </div>
+    </EditableLayout>
   );
 }
 
@@ -1158,15 +1166,16 @@ function LiquidAcrylicModule({cfg,setCfg}){
 }
 
 // ── Редактор типа вывески ────────────────────────────────────────────────────
-function SignTypeEditor({st,materials,norms,fresaPL,plotterOpsList,onSave,onCancel}){
+function SignTypeEditor({st,materials,norms,fresaPL,plotterOpsList,onSave,onCancel,onDelete}){
   const binds=useContext(BindContext);
   const [form,setForm]=useState({name:st?.name||"",description:st?.description||"",color:st?.color||"accent"});
   const [stMats,setStMats]=useState(st?.materials||[]);
   const [stNorms,setStNorms]=useState(st?.norms||[]);
-  const [stPlotter,setStPlotter]=useState(st?.plotterOps||[]);
   const [stFresas,setStFresas]=useState(st?.fresas||[]);
+  const [selectedParameters,setSelectedParameters]=useState(st?.positionParameters ?? null);
   const [useJA,setUseJA]=useState(!!st?.useJA);
   const [jaBoard,setJaBoard]=useState(st?.jaDefaults?.board_height||60);
+  const inferredParameters=()=>[...new Set([...stMats.map(r=>r.bind),...stNorms.map(r=>r.bind??norms.find(n=>n.id===Number(r.normId))?.bind),...stFresas.flatMap(r=>Object.entries(r.formula||{}).filter(([,v])=>Number(v)).map(([key])=>key)),...(useJA?["area","perimeter","letters"]:[])].filter(Boolean))];
   const fresaGroups=[...new Set(fresaPL.map(x=>x.group))];
   useEffect(()=>{
     setStMats(rows=>cleanTemplateParameters({materials:rows},binds).materials);
@@ -1177,13 +1186,13 @@ function SignTypeEditor({st,materials,norms,fresaPL,plotterOpsList,onSave,onCanc
 
   return(
     <Card>
-      <CH title={st?"Редактирование типа":"Новый тип вывески"}/>
+      <CH title={st?"Редактирование типа":"Новый тип вывески"} action={st&&onDelete&&<button className="del" onClick={onDelete} style={{height:28,padding:"0 10px",border:`1px solid ${T.border}`,borderRadius:6,background:"none",color:T.textSub,fontSize:12}}>Удалить тип</button>}/>
       <div style={{padding:"16px 18px",display:"flex",flexDirection:"column",gap:16}}>
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14}}>
-          <Inp label="Название" value={form.name} onChange={v=>setForm(p=>({...p,name:v}))} placeholder="Объёмные буквы..."/>
-          <Sel label="Цвет" value={form.color} onChange={v=>setForm(p=>({...p,color:v}))} options={TYPE_COLORS.map(c=>({value:c,label:{accent:"Синий",green:"Зелёный",amber:"Жёлтый",purple:"Фиолетовый"}[c]}))}/>
+          <Inp label="Название" value={form.name} onChange={v=>setForm(p=>({...p,name:v}))} placeholder="Объёмные буквы..." span={2}/>
           <Inp label="Описание" value={form.description} onChange={v=>setForm(p=>({...p,description:v}))} span={2}/>
         </div>
+        <div><div style={{fontSize:12,fontWeight:600,marginBottom:8}}>Параметры позиции для этого типа</div><div style={{display:"flex",flexDirection:"column",alignItems:"flex-start",gap:8}}>{binds.filter(b=>b.key).map(b=><label key={b.key} style={{fontSize:12}}><input type="checkbox" checked={(selectedParameters??inferredParameters()).includes(b.key)} onChange={e=>setSelectedParameters(current=>{const selected=current??inferredParameters();return e.target.checked?[...selected,b.key]:selected.filter(key=>key!==b.key);})}/> {b.label}</label>)}</div></div>
 
         <div>
           <div style={{fontSize:12,fontWeight:600,color:T.textSub,marginBottom:8}}>Материалы</div>
@@ -1217,18 +1226,6 @@ function SignTypeEditor({st,materials,norms,fresaPL,plotterOpsList,onSave,onCanc
 
         <div style={{background:T.bg2,borderRadius:10,border:`1px solid ${T.border}`,padding:"12px 14px"}}>
           <div style={{fontSize:12,fontWeight:600,color:T.textSub,marginBottom:10}}>Станки (шаблон)</div>
-          <div style={{fontSize:11,color:T.textMuted,marginBottom:6,textTransform:"uppercase",letterSpacing:.7,fontWeight:600}}>⬡ Плоттер</div>
-          {stPlotter.map((r,i)=>(
-            <div key={i} style={{display:"grid",gridTemplateColumns:"1fr 120px 30px",gap:8,marginBottom:6,alignItems:"center"}}>
-              <select value={r.opId} onChange={e=>setStPlotter(p=>p.map((x,idx)=>idx===i?{...x,opId:e.target.value}:x))} style={{...SS,fontSize:12}}>
-                {plotterOpsList.map(op=><option key={op.id} value={op.id}>{op.name} ({op.rate} ₽/{op.unit})</option>)}
-              </select>
-              <input type="number" value={r.qty} onChange={e=>setStPlotter(p=>p.map((x,idx)=>idx===i?{...x,qty:e.target.value}:x))} placeholder="кол-во" style={{...IS,fontSize:12}}/>
-              <XBtn onClick={()=>setStPlotter(p=>p.filter((_,idx)=>idx!==i))}/>
-            </div>
-          ))}
-          <Btn variant="sec" onClick={()=>setStPlotter(p=>[...p,{opId:plotterOpsList[0]?.id||"",qty:1}])} style={{height:26,padding:"0 10px",fontSize:11,marginBottom:12}}>+ Операция плоттера</Btn>
-
           <div style={{fontSize:11,color:T.textMuted,marginBottom:6,textTransform:"uppercase",letterSpacing:.7,fontWeight:600}}>⚙ Фреза ЧПУ, лазер и гравировка</div>
           {stFresas.map((r,i)=>{
             const isF=!!r.formula;
@@ -1274,7 +1271,7 @@ function SignTypeEditor({st,materials,norms,fresaPL,plotterOpsList,onSave,onCanc
         </div>
 
         <div style={{display:"flex",gap:10,borderTop:`1px solid ${T.border}`,paddingTop:14}}>
-          <Btn onClick={()=>onSave({...form,materials:stMats,norms:stNorms,plotterOps:stPlotter,fresas:stFresas,useJA,jaDefaults:{board_height:jaBoard}})}>Сохранить</Btn>
+          <Btn onClick={()=>onSave({...form,positionParameters:selectedParameters??inferredParameters(),materials:stMats,norms:stNorms,plotterOps:[],fresas:stFresas,useJA,jaDefaults:{board_height:jaBoard}})}>Сохранить</Btn>
           <Btn variant="sec" onClick={onCancel}>Отмена</Btn>
         </div>
       </div>
@@ -1305,6 +1302,8 @@ function PlotterAddForm({onAdd}){
 const EMPTY_NORM={category:"Производство",operation:"",unit:"шт",minutes:"",bind:""};
 
 export default function App({initialData=null,onSnapshot}){
+  const interfaceEditor=useInterfaceEditor(initialData?.uiSettings);
+  const uiSettings=interfaceEditor.settings;
   const [binds,setBinds]=useState(()=>{if(initialData?.binds)return initialData.binds;try{return restoreParameters(JSON.parse(localStorage.getItem("signcalc.parameters")),BINDS);}catch{return BINDS;}});
   const [parameterToDelete,setParameterToDelete]=useState(null);
   const [parameterError,setParameterError]=useState("");
@@ -1334,7 +1333,9 @@ export default function App({initialData=null,onSnapshot}){
   const draggedType=useRef(null);
   const [dropType,setDropType]=useState(null);
   useEffect(()=>{try{localStorage.setItem("signcalc.signTypeOrder",JSON.stringify(signTypes.map(st=>st.id)));}catch{}},[signTypes]);
-  const moveType=(id,delta)=>setSignTypes(rows=>{const index=rows.findIndex(st=>st.id===id);return index<0||index+delta<0||index+delta>=rows.length?rows:reorderSignTypes(rows,id,rows[index+delta].id);});
+  const visibleSignTypes=orderedIds(signTypes.map(st=>String(st.id)),interfaceEditor.active.order.types).map(id=>signTypes.find(st=>String(st.id)===id));
+  const reorderVisibleTypes=(from,to)=>{const ids=reorderSignTypes(visibleSignTypes,from,to).map(st=>String(st.id));if(interfaceEditor.editing)interfaceEditor.order("types",ids);else interfaceEditor.applyOrder("types",ids);};
+  const moveType=(id,delta)=>{const index=visibleSignTypes.findIndex(st=>st.id===id);if(index>=0&&index+delta>=0&&index+delta<visibleSignTypes.length)reorderVisibleTypes(id,visibleSignTypes[index+delta].id);};
   const [hourRate,setHourRate]=useState(initialData?.hourRate??850);
   const [savedOrders,setSavedOrders]=useState(initialData?.savedOrders??[]);
   const [employees,setEmployees]=useState(initialData?.employees??[]);
@@ -1360,7 +1361,7 @@ export default function App({initialData=null,onSnapshot}){
   const [fresaFilter,setFresaFilter]=useState("");
   const [jaCfg,setJaCfg]=useState(()=>({...DEFAULT_JA_CONFIG,...initialData?.jaCfg}));
 
-  useEffect(()=>{onSnapshot?.({schemaVersion:1,binds,specEquipment,materials,norms,signTypes,hourRate:Number(hourRate)||0,savedOrders,employees,customMaterialCategories,plotterOpsList,fresaPL,jaCfg});},[binds,specEquipment,materials,norms,signTypes,hourRate,savedOrders,employees,customMaterialCategories,plotterOpsList,fresaPL,jaCfg]);
+  useEffect(()=>{onSnapshot?.({schemaVersion:1,binds,specEquipment,materials,norms,signTypes,hourRate:Number(hourRate)||0,savedOrders,employees,customMaterialCategories,plotterOpsList,fresaPL,jaCfg,uiSettings});},[binds,specEquipment,materials,norms,signTypes,hourRate,savedOrders,employees,customMaterialCategories,plotterOpsList,fresaPL,jaCfg,uiSettings]);
 
   const deleteParameter=()=>{
     if(!parameterToDelete)return;
@@ -1427,26 +1428,28 @@ export default function App({initialData=null,onSnapshot}){
   const zeroNorms=norms.filter(n=>Number(n.minutes)===0).length;
 
   return(
-    <BindContext.Provider value={binds}>
-      <style>{css+`.parameter-settings input{height:28px!important;font-size:12px!important;padding:0 8px!important}.parameter-settings label{font-size:9px!important;letter-spacing:.3px!important}.parameter-settings summary:hover{color:${T.text}!important}`}</style>
+    <InterfaceContext.Provider value={interfaceEditor}><BindContext.Provider value={binds}>
+      <style>{css+`.position-parameters{display:grid;grid-template-columns:minmax(0,200px);gap:10px;align-items:end}.position-parameters input{min-width:0}.position-parameters label{overflow-wrap:anywhere}.parameter-settings input{height:28px!important;font-size:12px!important;padding:0 8px!important}.parameter-settings label{font-size:9px!important;letter-spacing:.3px!important}.parameter-settings summary:hover{color:${T.text}!important}`}</style>
       <div style={{minHeight:"100vh",background:T.bg0,paddingBottom:40}}>
         <div style={{background:T.bg1,borderBottom:`1px solid ${T.border}`,padding:"0 24px",position:"sticky",top:0,zIndex:10}}>
-          <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",height:54}}>
+          <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",minHeight:54,flexWrap:"wrap",gap:10}}>
             <div style={{display:"flex",alignItems:"center",gap:10}}>
               <div style={{width:28,height:28,borderRadius:8,background:T.accent,display:"flex",alignItems:"center",justifyContent:"center",fontSize:15}}>◈</div>
-              <span style={{fontSize:15,fontWeight:700,letterSpacing:-.3}}>SignCalc <small style={{fontSize:10,color:T.textSub}}>v2.0.1</small></span>
+              <span style={{fontSize:15,fontWeight:700,letterSpacing:-.3}}><EditableText id="brand:name">SignCalc</EditableText> <small style={{fontSize:10,color:T.textSub}}>v2.1-test</small></span>
             </div>
-            <div style={{display:"flex"}}>
-              {TABS.map(t=>(
-                <button key={t.id} className="tab-b" onClick={()=>{setTab(t.id);setEditingOrder(null);setViewingOrder(null);setEditStId(null);}} style={{padding:"0 13px",height:54,border:"none",background:"none",fontSize:12,cursor:"pointer",color:tab===t.id?T.text:T.textMuted,fontWeight:tab===t.id?600:400,borderBottom:tab===t.id?`2px solid ${T.accent}`:"2px solid transparent",display:"flex",alignItems:"center",gap:5}}>
-                  <span>{t.icon}</span>{t.label}
+            <EditableLayout group="navigation" style={{display:"flex",flexWrap:"wrap",gap:interfaceEditor.editing?8:0}}>
+              {TABS.map(t=><div key={t.id} layoutKey={String(t.id)} layoutLabel={t.label}>
+                {interfaceEditor.editing&&<EditableText id={"nav:"+t.id}>{t.label}</EditableText>}
+                <button className="tab-b" onClick={()=>{setTab(t.id);setEditingOrder(null);setViewingOrder(null);setEditStId(null);}} aria-label={t.label} style={{padding:"0 13px",height:interfaceEditor.editing?30:54,border:"none",background:"none",fontSize:14,color:tab===t.id?T.text:T.textMuted,fontWeight:tab===t.id?600:400,borderBottom:tab===t.id?`2px solid ${T.accent}`:"2px solid transparent",display:"flex",alignItems:"center",gap:5}}>
+                  <span>{t.icon}</span>{interfaceEditor.editing?"Открыть":<EditableText id={"nav:"+t.id}>{t.label}</EditableText>}
                 </button>
-              ))}
-            </div>
+              </div>)}
+            </EditableLayout>
           </div>
         </div>
 
         <div style={{maxWidth:980,margin:"0 auto",padding:"22px 20px"}}>
+          <InterfaceToolbar/>
 
           {/* ЗАКАЗЫ */}
           {tab===0&&!editingOrder&&!viewingOrder&&(
@@ -1512,7 +1515,7 @@ export default function App({initialData=null,onSnapshot}){
             </div>;
           })()}
           {tab===0&&editingOrder&&(
-            <OrderEditor employees={employees} specEquipment={specEquipment} order={editingOrder?.id?editingOrder:null} signTypes={signTypes} materials={materials} norms={norms} hourRate={hourRate} fresaPL={fresaPL} plotterOpsList={plotterOpsList} jaCfg={jaCfg}
+            <OrderEditor employees={employees} specEquipment={specEquipment} order={editingOrder?.id?editingOrder:null} signTypes={visibleSignTypes} materials={materials} norms={norms} hourRate={hourRate} fresaPL={fresaPL} plotterOpsList={plotterOpsList} jaCfg={jaCfg}
               onSave={o=>{setSavedOrders(p=>{const i=p.findIndex(x=>x.id===o.id);return i>=0?p.map(x=>x.id===o.id?o:x):[o,...p];});setEditingOrder(null);}}
               onCancel={()=>setEditingOrder(null)}/>
           )}
@@ -1521,43 +1524,26 @@ export default function App({initialData=null,onSnapshot}){
           {tab===1&&(
             <div style={{display:"flex",flexDirection:"column",gap:16}}>
 
-              {!editStId&&<div style={{padding:12,background:T.bg1,border:`1px solid ${T.border}`,borderRadius:8,fontSize:12,color:T.textSub}}>Состав шаблонов проверен · v1.2. Расход борта, крепёж, мощность питания и толщина основы уточняются по конструкции. Баннерная печать и люверсы добавляются отдельно по смете.</div>}
-              {!editStId&&<div style={{fontSize:12,color:T.textSub}}>Перетаскивайте карточки за ⠿ или меняйте порядок кнопками ← →. Порядок сохраняется на сервере и используется при добавлении позиции.</div>}
               {!editStId?(
-                <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(250px,1fr))",gap:12}}>
-                  {signTypes.map((st,index)=>{const c=CM[st.color]||CM.accent;return(
-                    <div key={st.id} className="hov" onDragOver={e=>{if(draggedType.current!==null){e.preventDefault();e.dataTransfer.dropEffect="move";setDropType(st.id);}}} onDrop={e=>{e.preventDefault();if(draggedType.current!==null)setSignTypes(rows=>reorderSignTypes(rows,draggedType.current,st.id));draggedType.current=null;setDropType(null);}} style={{background:T.bg1,border:`1px solid ${dropType===st.id?T.accent:T.border}`,boxShadow:dropType===st.id?`0 0 0 2px ${T.accentDim}`:"none",borderRadius:14,padding:"16px 18px",position:"relative"}}>
-                      <div style={{position:"absolute",right:12,top:12,display:"flex",gap:4}}>
-                        <button aria-label={`Перетащить: ${st.name}`} title="Перетащите карточку на новое место" draggable onDragStart={e=>{draggedType.current=st.id;e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",String(st.id));}} onDragEnd={()=>{draggedType.current=null;setDropType(null);}} style={{height:26,width:26,padding:0,border:`1px solid ${T.border}`,borderRadius:5,background:T.bg2,color:T.textSub,cursor:"grab",fontSize:17}}>⠿</button>
-                        <button aria-label={`Переместить раньше: ${st.name}`} title="Переместить раньше" disabled={index===0} onClick={()=>moveType(st.id,-1)} style={{height:26,width:26,padding:0,border:`1px solid ${T.border}`,borderRadius:5,background:T.bg2,color:T.textSub,opacity:index===0?.3:1}}>←</button>
-                        <button aria-label={`Переместить позже: ${st.name}`} title="Переместить позже" disabled={index===signTypes.length-1} onClick={()=>moveType(st.id,1)} style={{height:26,width:26,padding:0,border:`1px solid ${T.border}`,borderRadius:5,background:T.bg2,color:T.textSub,opacity:index===signTypes.length-1?.3:1}}>→</button>
+                <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(250px,1fr))",gap:10}}>
+                  {visibleSignTypes.map((st,index)=>{const c=CM[st.color]||CM.accent;return(
+                    <div key={st.id} className="hov" onDragOver={e=>{if(draggedType.current!==null){e.preventDefault();e.dataTransfer.dropEffect="move";setDropType(st.id);}}} onDrop={e=>{e.preventDefault();if(draggedType.current!==null)reorderVisibleTypes(draggedType.current,st.id);draggedType.current=null;setDropType(null);}} style={{background:T.bg1,border:`1px solid ${dropType===st.id?T.accent:T.border}`,borderRadius:10,padding:14,display:"flex",flexDirection:"column",gap:10}}>
+                      <div style={{display:"flex",alignItems:"center",gap:10}}>
+                        <button type="button" aria-label={`Изменить порядок: ${st.name}`} aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight" title="Перетащите за значок или используйте Alt + клавиши влево/вправо" draggable onDragStart={e=>{draggedType.current=st.id;e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",String(st.id));}} onDragEnd={()=>{draggedType.current=null;setDropType(null);}} onKeyDown={e=>{if(e.altKey&&(e.key==="ArrowLeft"||e.key==="ArrowRight")){e.preventDefault();moveType(st.id,e.key==="ArrowLeft"?-1:1);}}} style={{display:"flex",alignItems:"center",justifyContent:"center",width:30,height:30,flexShrink:0,border:0,padding:3,borderRadius:5,background:"transparent",color:c.dot,cursor:"grab"}}><SignTypeIcon name={st.name}/></button>
+                        <div style={{fontSize:16,fontWeight:600,lineHeight:1.3,minWidth:0,overflowWrap:"anywhere"}}><EditableText id={"type-name:"+st.id}>{st.name}</EditableText></div>
                       </div>
-                      <div style={{width:32,height:32,borderRadius:8,background:c.dim,display:"flex",alignItems:"center",justifyContent:"center",fontSize:16,color:c.dot,marginBottom:10}}>◈</div>
-                      <div style={{fontSize:13,fontWeight:700,marginBottom:5}}>{st.name}</div>
-                      <div style={{fontSize:11,color:T.textMuted,marginBottom:8,minHeight:28}}>{st.description}</div>
-                      <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:10}}>
-                        {st.materials.length>0&&<Tag col="accent">{st.materials.length} матер.</Tag>}
-                        {(st.norms||[]).length>0&&<Tag col="green">{st.norms.length} опер.</Tag>}
-                        {(st.plotterOps||[]).length>0&&<Tag col="accent">⬡ плоттер</Tag>}
-                        {(st.fresas||[]).length>0&&<Tag col="amber">⚙ фреза</Tag>}
-                        {st.useJA&&<Tag col="amber">◉ жидкий акрил</Tag>}
-                      </div>
-                      <div style={{fontSize:11,color:T.textSub,marginBottom:12,lineHeight:1.6}}>
-                        {st.materials.map((r,i)=><div key={i}>• {materialTitle(materials.find(m=>m.id===Number(r.matId)),r.color)}{r.note?` — ${r.note}`:""}</div>)}
-                        {st.useJA&&<div>• Акрил, борт и задник — в модуле ЖА</div>}
-                      </div>
-                      <div style={{display:"flex",gap:6,borderTop:`1px solid ${T.border}`,paddingTop:10}}>
-                        <Btn onClick={()=>setEditStId(st.id)} style={{height:28,fontSize:11,flex:1,padding:"0 10px"}}>Редактировать</Btn>
-                        <button className="del" onClick={()=>setSignTypes(p=>p.filter(s=>s.id!==st.id))} style={{height:28,width:28,borderRadius:6,border:`1px solid ${T.border}`,background:"none",color:T.textMuted,fontSize:14,display:"flex",alignItems:"center",justifyContent:"center"}}>×</button>
+                      {(st.description||interfaceEditor.editing)&&<div title={st.description} style={{fontSize:14,color:T.textSub,lineHeight:1.45,display:"-webkit-box",WebkitLineClamp:interfaceEditor.editing?undefined:2,WebkitBoxOrient:"vertical",overflow:"hidden"}}><EditableText id={"type-description:"+st.id} multiline>{st.description||""}</EditableText></div>}
+                      <div style={{marginTop:"auto",display:"flex",justifyContent:"flex-end"}}>
+                        <Btn variant="sec" onClick={()=>setEditStId(st.id)} style={{height:30,fontSize:14,padding:"0 10px"}}>Редактировать</Btn>
                       </div>
                     </div>
                   );})}
-                  <button onClick={()=>setEditStId("new")} style={{background:"none",border:`1px dashed ${T.border}`,borderRadius:14,padding:"16px",color:T.textMuted,fontSize:13,cursor:"pointer",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:8,minHeight:140}}>
-                    <span style={{fontSize:26}}>+</span>Новый тип
+                  <button onClick={()=>setEditStId("new")} style={{background:"none",border:`1px dashed ${T.border}`,borderRadius:14,padding:"16px",color:T.textMuted,fontSize:14,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:8,minHeight:100}}>
+                    <span style={{fontSize:20}}>+</span>Новый тип
                   </button>
                 </div>
               ):(
-                <SignTypeEditor key={editStId} st={editingST} materials={materials} norms={norms} fresaPL={fresaPL} plotterOpsList={plotterOpsList}
+                <SignTypeEditor key={editStId} st={editingST} onDelete={()=>{if(window.confirm("Удалить этот тип вывески?")){setSignTypes(rows=>rows.filter(st=>st.id!==editStId));setEditStId(null);}}} materials={materials} norms={norms} fresaPL={fresaPL} plotterOpsList={plotterOpsList}
                   onSave={data=>{if(editStId==="new")setSignTypes(p=>[...p,{...data,id:uid()}]);else setSignTypes(p=>p.map(s=>s.id===editStId?{...s,...data}:s));setEditStId(null);}}
                   onCancel={()=>setEditStId(null)}/>
               )}
@@ -1597,6 +1583,7 @@ export default function App({initialData=null,onSnapshot}){
                   <Inp label="Цена ₽" value={matForm.price} onChange={v=>setMatForm(p=>({...p,price:v}))} type="number" min="0"/>
                   <Inp label="Единица" value={matForm.unit} onChange={v=>setMatForm(p=>({...p,unit:v}))}/>
                   {matForm.category==="Плёнка"&&<Inp label="Цвет / код плёнки" value={matForm.color||""} onChange={v=>setMatForm(p=>({...p,color:v}))} placeholder="Например: 031, красный"/>}
+                  {matForm.category==="Листовой"&&<Sel label="Фрезеровка" value={matForm.cuttingPriceId||""} onChange={v=>setMatForm(p=>({...p,cuttingPriceId:v}))} options={[{value:"",label:"Не выбрана"},...fresaPL.filter(p=>/^фреза\s*чпу\s*·\s*резка$/i.test(p.group||"")&&p.unit==="м").map(p=>({value:p.id,label:`${p.group} · ${p.material} — ${p.rate} ₽/${p.unit}`}))]} span={2}/>}
                   <Inp label="Поставщик" value={matForm.supplier} onChange={v=>setMatForm(p=>({...p,supplier:v}))} span={2}/>
                   <div style={{display:"flex",gap:8,alignItems:"end"}}>
                     <Btn onClick={saveMat} style={{flex:1}}>{editMatId?"Сохранить":"Добавить"}</Btn>
@@ -1644,7 +1631,7 @@ export default function App({initialData=null,onSnapshot}){
                         <td style={{...tdS,color:T.textMuted}}>{m.unit}</td>
                         <td style={{...tdS,color:T.textMuted}}>{m.supplier}</td>
                         <td style={{...tdS,whiteSpace:"nowrap"}}>
-                          <Btn variant="sec" onClick={()=>{setMatForm({category:m.category,name:m.name,unit:m.unit,price:m.price,supplier:m.supplier,color:m.color||""});setEditMatId(m.id);}} style={{height:26,padding:"0 8px",fontSize:11,marginRight:4}}>Ред.</Btn>
+                          <Btn variant="sec" onClick={()=>{setMatForm({category:m.category,name:m.name,unit:m.unit,price:m.price,supplier:m.supplier,color:m.color||"",cuttingPriceId:m.cuttingPriceId??suggestedCuttingPrice(m,fresaPL)?.id??""});setEditMatId(m.id);}} style={{height:26,padding:"0 8px",fontSize:11,marginRight:4}}>Ред.</Btn>
                           <button className="del" onClick={()=>setMaterials(p=>p.filter(x=>x.id!==m.id))} style={{height:26,width:26,borderRadius:5,border:`1px solid ${T.border}`,background:"none",color:T.textMuted,fontSize:13}}>×</button>
                         </td>
                       </tr>
@@ -1730,8 +1717,8 @@ export default function App({initialData=null,onSnapshot}){
 
           {/* СТАНКИ */}
           {tab===4&&(
-            <div style={{display:"flex",flexDirection:"column",gap:16}}>
-              <Card>
+            <EditableLayout group="machines" style={{display:"flex",flexDirection:"column",gap:16}}>
+              <Card layoutKey="equipment" layoutLabel="Спецтехника">
                 <CH title="Спецтехника — Тарифы и минимальный заказ"/>
                 <div style={{padding:"14px 18px"}}>
                   <div style={{fontSize:12,color:T.textSub,marginBottom:14}}>Минимальные часы автоматически подставляются при добавлении выезда. Настройки сохраняются на сервере.</div>
@@ -1744,7 +1731,7 @@ export default function App({initialData=null,onSnapshot}){
                   </div>
                 </div>
               </Card>
-              <Card>
+              <Card layoutKey="plotter" layoutLabel="Плоттер">
                 <CH title="⬡ Плоттер — Операции и тарифы"/>
                 <div style={{padding:"14px 18px",display:"flex",flexDirection:"column",gap:14}}>
                   <div style={{fontSize:12,color:T.textMuted,padding:"10px 14px",background:T.bg2,borderRadius:10,border:`1px solid ${T.border}`}}>
@@ -1770,7 +1757,7 @@ export default function App({initialData=null,onSnapshot}){
                 </div>
               </Card>
 
-              <Card>
+              <Card layoutKey="cutting" layoutLabel="Резка и гравировка">
                 <CH title="⚙ Фреза ЧПУ, лазер и гравировка — Прайс-лист" action={
                   <div style={{display:"flex",gap:8}}>
                     <ImpBtn label="Импорт CSV" onImport={text=>{const rows=parseCSV(text);const imp=rows.map(r=>({id:uid(),group:r[0]?.trim()||"Прочее",material:r[1]?.trim()||"",rate:Number(r[2]?.replace(",","."))||0,unit:["м","см","см²"].includes(r[3]?.trim())?r[3].trim():"м"})).filter(r=>r.material&&r.rate);if(imp.length)setFresaPL(p=>[...p,...imp]);}}/>
@@ -1842,8 +1829,8 @@ export default function App({initialData=null,onSnapshot}){
                 </div>
               </Card>
 
-              <LiquidAcrylicModule cfg={jaCfg} setCfg={setJaCfg}/>
-            </div>
+              <LiquidAcrylicModule layoutKey="acrylic" layoutLabel="Жидкий акрил" cfg={jaCfg} setCfg={setJaCfg}/>
+            </EditableLayout>
           )}
 
           {tab===6&&<div style={{display:"flex",flexDirection:"column",gap:16}}>
@@ -1883,6 +1870,6 @@ export default function App({initialData=null,onSnapshot}){
 
         </div>
       </div>
-    </BindContext.Provider>
+    </BindContext.Provider></InterfaceContext.Provider>
   );
 }

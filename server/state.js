@@ -1,9 +1,13 @@
 const MAX_BYTES=1024*1024;
 const arrayKeys=['binds','specEquipment','materials','norms','signTypes','savedOrders','employees','customMaterialCategories','plotterOpsList','fresaPL'];
-const keys=[...arrayKeys,'hourRate','jaCfg','schemaVersion'];
+const keys=[...arrayKeys,'hourRate','jaCfg','schemaVersion','uiSettings'];
+export function validInterface(value){
+  if(!value||value.version!==1||!value.texts||!value.order||typeof value.texts!=='object'||typeof value.order!=='object'||Array.isArray(value.texts)||Array.isArray(value.order))return false;
+  return Object.entries(value.texts).length<=2000&&Object.entries(value.texts).every(([key,text])=>key.length<=200&&typeof text==='string'&&text.length<=2000)&&Object.entries(value.order).every(([key,ids])=>key.length<=100&&Array.isArray(ids)&&ids.length<=100&&ids.every(id=>typeof id==='string'&&id.length<=200));
+}
 export function validState(state){
   return state&&typeof state==='object'&&!Array.isArray(state)&&state.schemaVersion===1&&
-    Object.keys(state).every(k=>keys.includes(k))&&arrayKeys.every(k=>Array.isArray(state[k])&&state[k].length<=10000&&state[k].every(v=>k==='customMaterialCategories'?typeof v==='string':v&&typeof v==='object'&&!Array.isArray(v)))&&
+    Object.keys(state).every(k=>keys.includes(k))&&(!('uiSettings' in state)||validInterface(state.uiSettings))&&arrayKeys.every(k=>Array.isArray(state[k])&&state[k].length<=10000&&state[k].every(v=>k==='customMaterialCategories'?typeof v==='string':v&&typeof v==='object'&&!Array.isArray(v)))&&
     typeof state.hourRate==='number'&&Number.isFinite(state.hourRate)&&state.hourRate>=0&&state.jaCfg&&typeof state.jaCfg==='object'&&!Array.isArray(state.jaCfg);
 }
 const reply=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
